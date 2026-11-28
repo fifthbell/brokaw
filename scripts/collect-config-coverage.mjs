@@ -33,9 +33,9 @@ export function verifyRuntimeSource({ source, runtime, url, native, parsed }) {
 
 function projectOutput(config, observedDirectory, directory) {
   assert.equal(observedDirectory, directory, 'Config resolved the wrong dirname');
-  assert.deepEqual(config?.test?.projects?.map((project) => project.test?.name), ['storybook', 'unit'],
-    'Expected the actual Storybook and unit projects');
-  const [storybook, unit] = config.test.projects;
+  assert.deepEqual(config?.test?.projects?.map((project) => project.test?.name), ['storybook', 'unit', 'dom'],
+    'Expected the actual Storybook, unit and dom projects');
+  const [storybook, unit, dom] = config.test.projects;
   assert.equal(storybook.extends, true);
   assert.equal(storybook.test.browser.enabled, true);
   assert.equal(storybook.test.browser.headless, true);
@@ -45,10 +45,14 @@ function projectOutput(config, observedDirectory, directory) {
   assert.equal(unit.extends, true);
   assert.equal(unit.test.environment, 'node');
   assert.ok(Array.isArray(unit.test.include) && unit.test.include.every((entry) => typeof entry === 'string'));
+  assert.equal(dom.extends, true);
+  assert.equal(dom.test.environment, 'jsdom');
+  assert.ok(Array.isArray(dom.test.include) && dom.test.include.every((entry) => typeof entry === 'string'));
   return { names: config.test.projects.map((project) => project.test.name),
     browser: { enabled: storybook.test.browser.enabled, headless: storybook.test.browser.headless,
       instances: storybook.test.browser.instances }, setupFiles: storybook.test.setupFiles,
     unitEnvironment: unit.test.environment, unitInclude: unit.test.include,
+    domEnvironment: dom.test.environment, domInclude: dom.test.include,
     directory: observedDirectory, storybookConfigDir: path.join(observedDirectory, '.storybook') };
 }
 
