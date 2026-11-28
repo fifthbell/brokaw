@@ -34,7 +34,7 @@ describe('actual config native coverage producer', () => {
     expect(provided.context.mode).toBe('provided');
     expect(provided.context.context).toContain('not genuine CJS-loader acceptance');
     expect(absent.context.output).toEqual(provided.context.output);
-    expect(absent.context.output.names).toEqual(['storybook', 'unit']);
+    expect(absent.context.output.names).toEqual(['storybook', 'unit', 'dom']);
     expect(absent.context.output.storybookConfigDir).toBe(path.join(path.dirname(absent.context.file), '.storybook'));
     expect(absent.context.identity).toEqual(provided.context.identity);
     expect(absent.context.identity.sourceSHA256).toMatch(/^[a-f0-9]{64}$/);

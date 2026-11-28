@@ -46,7 +46,7 @@ export async function runCoverage() {
     `${directory}/**/*.{ts,tsx,js,jsx,cjs,mjs}`);
   include.push('*.{ts,tsx,js,jsx,cjs,mjs}');
   const vitest = [join(root, 'node_modules/vitest/vitest.mjs'), 'run',
-    '--project', 'unit', '--project', 'storybook', '--coverage.enabled=true',
+    '--project', 'unit', '--project', 'dom', '--project', 'storybook', '--coverage.enabled=true',
     '--coverage.provider=v8', '--coverage.reportOnFailure=true',
     '--coverage.reporter=json', '--coverage.reporter=text-summary',
     `--coverage.reportsDirectory=${join(run, 'vitest')}`,
