@@ -20,6 +20,7 @@ import { slideStyles } from './components/slides/slideStyles.js';
 import { fetchEventsRetained, hasEventChanges, type Event } from './events.js';
 import { loadProgramData } from './program-data.js';
 import { resolveSceneLayers } from './scene-layers.js';
+import { fetchStingers, STINGER_TAIL_MS, STINGER_TRANSITION, type Stinger } from './stingers.js';
 import { VideoLayerView } from './components/VideoLayerView.js';
 import { FifthBellChyron } from '../toni/toni-chyron.js';
 import { ToniLogo } from '../toni/toni-logo.js';
@@ -112,11 +113,30 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
   const [chyronOverride, setChyronOverride] = useState<{ sceneId: number; text: string } | null>(null);
   // On its own page the program draws the layers the scene on air names; a host that
   // passes scene metadata draws the other layers itself.
+  const [chyronNow, setChyronNow] = useState(() => Date.now());
+  const chyronStartRef = useRef(chyronNow);
   const layers = useMemo(() => {
     if (controlledBySceneRenderer) return null;
     const scene = state?.activeScene ?? null;
-    return resolveSceneLayers(scene, scene && chyronOverride?.sceneId === scene.id ? chyronOverride.text : undefined);
-  }, [controlledBySceneRenderer, state?.activeScene, chyronOverride]);
+    const override = scene && chyronOverride?.sceneId === scene.id ? chyronOverride.text : undefined;
+    return resolveSceneLayers(scene, override, chyronNow, chyronStartRef.current);
+  }, [controlledBySceneRenderer, state?.activeScene, chyronOverride, chyronNow]);
+  const chyronAdvances = layers?.chyron?.advances === true;
+  useEffect(() => {
+    if (!chyronAdvances) return;
+    setChyronNow(Date.now());
+    const timer = window.setInterval(() => setChyronNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [chyronAdvances]);
+  const stingersRef = useRef<Stinger[]>([]);
+  const [stinger, setStinger] = useState<{ videoUrl: string; take: number } | null>(null);
+  const stingerTakeRef = useRef(0);
+  const stingerTimersRef = useRef<number[]>([]);
+  const clearStingerTimers = useCallback(() => {
+    stingerTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    stingerTimersRef.current = [];
+  }, []);
+  useEffect(() => clearStingerTimers, [clearStingerTimers]);
   const fadeToBlack = !controlledBySceneRenderer && state?.fadeToBlack === true;
   const fadeToBlackRef = useRef(fadeToBlack);
   fadeToBlackRef.current = fadeToBlack;
@@ -166,6 +186,19 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
       console.error('[live-program] Failed to fetch program snapshot:', error);
     }
   }, [normalizedProgramId, programEndpoint, reportProgramDiagnostic]);
+
+  const refreshStingers = useCallback(async () => {
+    try {
+      stingersRef.current = await fetchStingers(programEndpoint);
+    } catch (error) {
+      // The last good list stays: a take without it is a cut.
+      console.warn('[live-program] stingers unavailable', error);
+    }
+  }, [programEndpoint]);
+
+  useEffect(() => {
+    if (!controlledBySceneRenderer) void refreshStingers();
+  }, [controlledBySceneRenderer, refreshStingers]);
 
   useEffect(() => {
     if (languageIndex >= languageRotation.length) {
@@ -298,10 +331,27 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         if (typeof sceneId === 'number' && typeof text === 'string') setChyronOverride({ sceneId, text });
         return;
       }
-      const stateResult = reconcileProgramEvent(stateRef.current, parsed.event);
-      if (stateResult.accepted && stateResult.state !== stateRef.current) {
+      if (data.type === 'program_stingers_changed') void refreshStingers();
+      const previous = stateRef.current;
+      const stateResult = reconcileProgramEvent(previous, parsed.event);
+      if (stateResult.accepted && stateResult.state !== previous) {
         stateRef.current = stateResult.state;
-        setState(stateResult.state);
+        const take = data.type === 'scene_change' && data.transitionId === STINGER_TRANSITION ? stingersRef.current[0] : undefined;
+        if (data.type === 'scene_change') {
+          clearStingerTimers();
+          setStinger(null);
+        }
+        if (take && previous?.activeScene && stateResult.state?.activeScene && previous.activeSceneId !== stateResult.state.activeSceneId) {
+          // The new scene appears under the stinger at its cut point.
+          stingerTakeRef.current += 1;
+          setStinger({ videoUrl: take.videoUrl, take: stingerTakeRef.current });
+          stingerTimersRef.current = [
+            window.setTimeout(() => setState(stateRef.current), take.cutPointMs),
+            window.setTimeout(() => setStinger(null), take.cutPointMs + STINGER_TAIL_MS),
+          ];
+        } else {
+          setState(stateResult.state);
+        }
       } else if (stateResult.diagnostic) {
         reportProgramDiagnostic(stateResult.diagnostic);
       }
@@ -727,6 +777,18 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         />
       ) : null}
       {layers?.logo ? <ToniLogo logos={[`${assetBaseUrl}/images/fifthbell.png`]} /> : null}
+      {stinger ? (
+        <video
+          key={stinger.take}
+          data-layer='stinger'
+          className='pointer-events-none absolute inset-0 h-full w-full object-cover'
+          style={{ zIndex: 1500 }}
+          src={stinger.videoUrl}
+          autoPlay
+          muted
+          playsInline
+        />
+      ) : null}
 
       {isMarqueeVisible && (
         <div className='absolute bottom-0 left-0 right-0 z-100 transition-transform duration-1000 ease-in-out translate-y-0'>

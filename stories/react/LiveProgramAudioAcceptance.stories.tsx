@@ -101,6 +101,7 @@ class AudioFixture {
     console.error = (...args: unknown[]) => { this.errors.push(args); };
     globalThis.fetch = async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
+      if (url === `${ENDPOINT}/stingers`) return Response.json([]);
       if (url === `${ENDPOINT}/state`) {
         this.snapshots += 1;
         return Response.json(snapshot(cueAt));

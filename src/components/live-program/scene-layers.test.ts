@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { resolveSequenceLine, sequenceAdvances } from './chyron-sequence.js';
 import { resolveSceneLayers } from './scene-layers.js';
+import { parseStingers } from './stingers.js';
 
 const scene = (componentType: string, metadata: Record<string, unknown> | null = null, chyronText: string | null = null) => ({
   id: 16,
@@ -26,7 +28,7 @@ describe('resolveSceneLayers', () => {
     expect(layers.content).toBe(false);
     expect(layers.clock).toBe(true);
     expect(layers.video).toEqual({ sourceUrl: 'https://x.example/a.m3u8', posterUrl: 'https://x.example/p.jpg', loop: true, autoPlay: true, showControls: true, objectFit: 'contain' });
-    expect(layers.chyron).toEqual({ text: 'Now', useMarquee: true, socialHandles: ['@a'] });
+    expect(layers.chyron).toEqual({ text: 'Now', useMarquee: true, socialHandles: ['@a'], advances: false });
     expect(layers.metadata['fifthbell-corner']).toEqual({ showWorldClocks: false, worldClockWidthPx: 240 });
   });
 
@@ -48,5 +50,61 @@ describe('resolveSceneLayers', () => {
     expect(shown(null, 'Scene')).toBe('Scene');
     expect(shown(null, 'Scene', 'Live')).toBe('Live');
     expect(shown(null, null)).toBe('');
+  });
+});
+
+describe('autoplaying chyron sequences', () => {
+  const sequence = (extra: Record<string, unknown> = {}) => ({
+    mode: 'autoplay',
+    intervalMs: 1000,
+    startedAt: 10_000,
+    activeItemId: 'a',
+    items: [
+      { id: 'a', text: 'One' },
+      { id: 'b', text: '  ', label: 'Two', useMarquee: true },
+      { id: 'c', kind: 'sequence', sequence: { mode: 'manual', activeItemId: 'n', items: [{ id: 'n', text: 'Nested' }] } },
+    ],
+    ...extra,
+  });
+  const at = (now: number, extra: Record<string, unknown> = {}, startedAt = 0) =>
+    resolveSceneLayers(scene('toni-chyron', { 'toni-chyron': { sequence: sequence(extra), text: 'Stored' } }), undefined, now, startedAt).chyron!;
+
+  it('steps one item per interval, through nested sequences, and wraps', () => {
+    expect(at(10_000)).toMatchObject({ text: 'One', advances: true });
+    expect(at(11_000)).toMatchObject({ text: 'Two', useMarquee: true });
+    expect(at(12_500).text).toBe('Nested');
+    expect(at(13_000).text).toBe('One');
+    expect(at(9_000).text).toBe('One');
+  });
+
+  it('holds the last item without looping, and uses the page start when the sequence has none', () => {
+    expect(at(99_000, { loop: false }).text).toBe('Nested');
+    expect(at(5_000, { startedAt: undefined, intervalMs: 10 }, 1_000).text).toBe('Two');
+  });
+
+  it('keeps still for a manual sequence, a chyron update and text mode', () => {
+    expect(at(11_000, { mode: 'manual' })).toMatchObject({ text: 'One', advances: false });
+    const props = { 'toni-chyron': { sequence: sequence(), text: 'Stored', contentMode: 'text' } };
+    expect(resolveSceneLayers(scene('toni-chyron', props), undefined, 11_000).chyron).toMatchObject({ text: 'Stored', advances: false });
+    expect(resolveSceneLayers(scene('toni-chyron', { 'toni-chyron': { sequence: sequence() } }), 'Live', 11_000).chyron).toMatchObject({ text: 'Live', advances: false });
+    expect(resolveSceneLayers(scene('toni-chyron', { 'toni-chyron': { sequence: { items: [{}] }, text: 'Stored' } })).chyron?.text).toBe('Stored');
+  });
+
+  it('finds an advancing level inside a manual sequence, within a depth limit', () => {
+    let deep: Record<string, unknown> = { mode: 'autoplay', items: [{ id: 'x', text: 'x' }, { id: 'y', text: 'y' }] };
+    expect(sequenceAdvances({ mode: 'manual', items: [{ id: 'n', kind: 'sequence', sequence: deep }] })).toBe(true);
+    for (let i = 0; i < 12; i += 1) deep = { mode: 'manual', activeItemId: 'n', items: [{ id: 'n', kind: 'sequence', sequence: deep }] };
+    expect(sequenceAdvances(deep)).toBe(false);
+    expect(resolveSequenceLine(deep, 0, 0)).toBeNull();
+  });
+});
+
+describe('parseStingers', () => {
+  it('keeps the entries with a video, with a default cut point', () => {
+    expect(parseStingers([{ videoUrl: 'a.webm', cutPointMs: 400 }, { videoUrl: 'b.webm' }, { cutPointMs: 1 }, null])).toEqual([
+      { videoUrl: 'a.webm', cutPointMs: 400 },
+      { videoUrl: 'b.webm', cutPointMs: 1000 },
+    ]);
+    expect(() => parseStingers({})).toThrow('not a list');
   });
 });

@@ -97,6 +97,7 @@ class ProgramTransport {
     globalThis.fetch = async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       this.requests.push({ url, init });
+      if (url === `${ENDPOINT}/stingers`) return Response.json([]);
       if (url === `${ENDPOINT}/state`) {
         this.snapshotCount += 1;
         if (scenario === "snapshot-failure")

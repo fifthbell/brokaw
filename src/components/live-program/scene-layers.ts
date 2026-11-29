@@ -1,4 +1,5 @@
 // What the on-air page draws for a scene, read from the scene's layout and metadata.
+import { resolveSequenceLine, sequenceAdvances } from './chyron-sequence.js';
 import { parseSceneMetadata, toRecord } from './live-program-config.js';
 import type { Scene } from './program-contract.js';
 
@@ -19,6 +20,8 @@ export interface ChyronLayer {
   text: string;
   useMarquee: boolean;
   socialHandles?: string[];
+  /** The text changes by itself: resolve the layers again as time passes. */
+  advances: boolean;
 }
 
 export interface SceneLayers {
@@ -35,19 +38,12 @@ export interface SceneLayers {
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-/** The text of the item a manual chyron sequence has selected. */
-function sequenceText(sequence: unknown): string {
-  const { items, activeItemId } = toRecord(sequence);
-  if (!Array.isArray(items)) return '';
-  const active = items.map(toRecord).find((item) => item.id === activeItemId);
-  return text(active?.text);
-}
-
 /**
  * `chyronOverride` is the text of a `chyron_update` received for this scene; it
- * wins over what the scene stored.
+ * wins over what the scene stored. `now` and `startedAt` place an autoplaying
+ * chyron sequence in time.
  */
-export function resolveSceneLayers(scene: Scene | null, chyronOverride?: string): SceneLayers {
+export function resolveSceneLayers(scene: Scene | null, chyronOverride?: string, now = Date.now(), startedAt = now): SceneLayers {
   const components = text(scene?.layout?.componentType)
     .split(',')
     .map((component) => component.trim())
@@ -74,11 +70,17 @@ export function resolveSceneLayers(scene: Scene | null, chyronOverride?: string)
   let chyron: ChyronLayer | null = null;
   if (has(CHYRONS)) {
     const props = { ...toRecord(stored['toni-chyron']), ...toRecord(stored['fifthbell-chyron']) };
-    const shown =
-      chyronOverride ??
-      ((props.contentMode === 'sequence' ? sequenceText(props.sequence) : '') || text(props.text) || text(scene?.chyronText));
+    // Without a content mode, a scene that has a sequence shows it.
+    const sequenced = props.contentMode !== 'text' && chyronOverride === undefined;
+    const line = sequenced ? resolveSequenceLine(props.sequence, now, startedAt) : null;
+    const shown = chyronOverride ?? (line?.text || text(props.text) || text(scene?.chyronText));
     const handles = Array.isArray(props.socialHandles) ? props.socialHandles.filter((h): h is string => typeof h === 'string') : undefined;
-    chyron = { text: shown, useMarquee: props.useMarquee === true, ...(handles ? { socialHandles: handles } : {}) };
+    chyron = {
+      text: shown,
+      useMarquee: line ? line.useMarquee : props.useMarquee === true,
+      advances: sequenced && sequenceAdvances(props.sequence),
+      ...(handles ? { socialHandles: handles } : {}),
+    };
   }
 
   const metadata =

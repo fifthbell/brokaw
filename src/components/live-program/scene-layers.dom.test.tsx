@@ -173,4 +173,64 @@ describe('LiveProgram on its own page', () => {
     expect(fade().getAttribute('data-active')).toBe('false');
     expect(video().muted).toBe(false);
   });
+
+  it('plays the program stinger over a take and advances an autoplay chyron', async () => {
+    let send: ((message: unknown) => void) | undefined;
+    let stingerStatus = 200;
+    const scene = (id: number) => ({
+      id,
+      layout: { componentType: 'toni-chyron' },
+      chyronText: '',
+      metadata: JSON.stringify({
+        'toni-chyron': { sequence: { mode: 'autoplay', intervalMs: 1500, items: [{ id: 'a', text: `First ${id}` }, { id: 'b', text: `Second ${id}` }] } },
+      }),
+    });
+    const state = (id: number, version: number) => ({ activeSceneId: id, version, fadeToBlack: false, stingers: [], activeScene: scene(id), stagedScene: null });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/state')) return Response.json(state(1, 1));
+        if (url.endsWith('/stingers'))
+          return stingerStatus === 200 ? Response.json([{ videoUrl: 'https://x.example/s.webm', cutPointMs: 200 }]) : new Response(null, { status: stingerStatus });
+        if (url.endsWith('/events'))
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                send = (message) => controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(message)}\n\n`));
+              },
+            }),
+          );
+        return new Response('down', { status: 500 });
+      }),
+    );
+    // In short steps, so renders and the effects they start are flushed as time passes.
+    const wait = async (ms: number) => {
+      for (let passed = 0; passed < ms; passed += 100) await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+    };
+    await render(<LiveProgram programId='fifthbell' apiBaseUrl='https://api.example' />);
+    for (let i = 0; i < 40 && !(send && container.textContent?.includes('First 1')); i += 1) await wait(30);
+    expect(container.textContent).toContain('First 1');
+    await wait(1900);
+    expect(container.textContent).toContain('Second 1');
+
+    stingerStatus = 503;
+    await act(async () => send!({ type: 'program_stingers_changed', version: 2, state: state(1, 2) }));
+    await wait(30);
+    expect(console.warn).toHaveBeenCalledWith('[live-program] stingers unavailable', expect.any(Error));
+
+    const stingerVideo = () => container.querySelector('[data-layer="stinger"]');
+    await act(async () => send!({ type: 'scene_change', version: 3, transitionId: 'webm-stinger', state: state(2, 3) }));
+    await wait(30);
+    expect(stingerVideo()?.getAttribute('src')).toBe('https://x.example/s.webm');
+    expect(container.textContent).not.toMatch(/(First|Second) 2/);
+    await wait(700);
+    expect(container.textContent).toMatch(/(First|Second) 2/);
+    await wait(1800);
+    expect(stingerVideo()).toBeNull();
+
+    await act(async () => send!({ type: 'scene_change', version: 4, transitionId: 'cut', state: state(1, 4) }));
+    await wait(400);
+    expect(stingerVideo()).toBeNull();
+  }, 20_000);
 });

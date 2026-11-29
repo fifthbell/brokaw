@@ -91,7 +91,7 @@ The standalone renderer uses Alcantara's public, program-scoped contract:
 - renderer schema: `schemaVersion` 1 or 2 when present; absent schema versions remain compatible with Alcantara's public payload
 - the manifest declares template contract version 2, which is what delivers `fade_to_black` and `chyron_update`
 
-On its own page the renderer draws the layers the scene on air names: the Fifth Bell program (`fifthbell*`), `video-stream` (HLS or a file), `toni-chyron`, the clock corner and `toni-logo`, and it fades to black with the program. It does not draw guest cameras (`webrtc-guest`, which needs a renderer key a public page cannot hold), stingers, or a chyron sequence that advances by itself. A host that passes `sceneMetadata` draws the other layers itself.
+On its own page the renderer draws the layers the scene on air names: the Fifth Bell program (`fifthbell*`), `video-stream` (HLS or a file), `toni-chyron`, the clock corner and `toni-logo`, and it fades to black with the program. It does not draw guest cameras (`webrtc-guest`, which needs a renderer key a public page cannot hold), or the animated scene transitions other than the program's stinger video. A chyron sequence advances by itself, and a take with `webm-stinger` plays the program's first stinger over the cut. A host that passes `sceneMetadata` draws the other layers itself.
 
 Alcantara registers the versioned public URL of `live-program-manifest.json`, resolves the relative `entrypoint`, and uses the declared `capabilities` to expose only applicable controls. The `control.signals` allowlist is the complete set of SSE signal types this renderer accepts; adding renderer behavior requires updating that contract in the same release.
 
