@@ -1,5 +1,6 @@
 @import "../styles/fonts/fonts.css";
 @import "tailwindcss";
+@import "../components/toni/toni.css";
 
 @theme {
   --font-sans: "Encode Sans", sans-serif;

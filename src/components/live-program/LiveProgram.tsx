@@ -19,6 +19,10 @@ import { CallsignSlide } from './components/slides/CallsignSlide.js';
 import { slideStyles } from './components/slides/slideStyles.js';
 import { fetchEventsRetained, hasEventChanges, type Event } from './events.js';
 import { loadProgramData } from './program-data.js';
+import { resolveSceneLayers } from './scene-layers.js';
+import { VideoLayerView } from './components/VideoLayerView.js';
+import { FifthBellChyron } from '../toni/toni-chyron.js';
+import { ToniLogo } from '../toni/toni-logo.js';
 import { clearCachesAndReload } from './program-reload.js';
 import { type SupportedLanguage } from './i18n.js';
 import {
@@ -38,7 +42,6 @@ import {
 import {
   normalizeCityKey,
   toRecord,
-  parseSceneMetadata,
   resolveFifthBellLayerAvailability,
   extractConfigFromMetadata,
   normalizeLaunchDate,
@@ -106,15 +109,30 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
   const songAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const controlledBySceneRenderer = sceneMetadata !== undefined;
+  const [chyronOverride, setChyronOverride] = useState<{ sceneId: number; text: string } | null>(null);
+  // On its own page the program draws the layers the scene on air names; a host that
+  // passes scene metadata draws the other layers itself.
+  const layers = useMemo(() => {
+    if (controlledBySceneRenderer) return null;
+    const scene = state?.activeScene ?? null;
+    return resolveSceneLayers(scene, scene && chyronOverride?.sceneId === scene.id ? chyronOverride.text : undefined);
+  }, [controlledBySceneRenderer, state?.activeScene, chyronOverride]);
+  const fadeToBlack = !controlledBySceneRenderer && state?.fadeToBlack === true;
+  const fadeToBlackRef = useRef(fadeToBlack);
+  fadeToBlackRef.current = fadeToBlack;
+  const outputGain = fadeToBlack ? 0 : masterGain;
   const effectiveSceneMetadata = useMemo(() => {
     if (sceneMetadata !== undefined) {
       return toRecord(sceneMetadata);
     }
 
-    return parseSceneMetadata(state?.activeScene ?? null);
-  }, [sceneMetadata, state?.activeScene]);
+    return layers!.metadata;
+  }, [sceneMetadata, layers]);
   const config = useMemo(() => extractConfigFromMetadata(effectiveSceneMetadata), [effectiveSceneMetadata]);
-  const layerAvailability = useMemo(() => resolveFifthBellLayerAvailability(activeComponents), [activeComponents]);
+  const layerAvailability = useMemo(
+    () => resolveFifthBellLayerAvailability(layers ? layers.components : activeComponents),
+    [activeComponents, layers],
+  );
   const languageRotation = config.languageRotation;
   // The rotation is never empty; the index can briefly exceed a shortened rotation.
   const currentLanguage: SupportedLanguage = languageRotation[languageIndex] ?? languageRotation[0];
@@ -264,6 +282,22 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         return;
       }
       const data = parsed.event as any;
+      if (data.type === 'fade_to_black' && typeof data.active === 'boolean' && stateRef.current) {
+        const next = {
+          ...stateRef.current,
+          fadeToBlack: data.active,
+          ...(typeof data.version === 'number' ? { version: data.version } : {}),
+        };
+        stateRef.current = next;
+        setState(next);
+        return;
+      }
+      if (data.type === 'chyron_update') {
+        const sceneId = data.sceneId ?? data.scene?.id;
+        const text = data.chyronText ?? data.scene?.chyronText;
+        if (typeof sceneId === 'number' && typeof text === 'string') setChyronOverride({ sceneId, text });
+        return;
+      }
       const stateResult = reconcileProgramEvent(stateRef.current, parsed.event);
       if (stateResult.accepted && stateResult.state !== stateRef.current) {
         stateRef.current = stateResult.state;
@@ -288,6 +322,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         const playAudio = () => {
           const audio = new Audio(data.instant.audioUrl);
           audio.preload = 'auto';
+          audio.muted = fadeToBlackRef.current;
           audio.loop = data.loop !== false;
           audio.volume = finalVol;
           sceneInstantBaseVolumeRef.current = baseVol;
@@ -332,6 +367,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
             sceneInstantPlayTimersRef.current.delete(timer);
             const audio = new Audio(playback.instant.audioUrl);
             audio.preload = 'auto';
+            audio.muted = fadeToBlackRef.current;
             audio.loop = true;
             audio.volume = typeof playback.instant.volume === 'number' ? Math.max(0, Math.min(1, playback.instant.volume)) : 1;
             sceneInstantBaseVolumeRef.current = audio.volume;
@@ -358,6 +394,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         const finalVol = muted ? 0 : Math.max(0, Math.min(1, baseVol * masterVol));
         const audio = new Audio(data.instant.audioUrl);
         audio.preload = 'auto';
+        audio.muted = fadeToBlackRef.current;
         audio.volume = finalVol;
         const cleanup = () => {
           activeInstantAudiosRef.current.delete(audio);
@@ -412,6 +449,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
               }
               const audio = new Audio(songUrl);
               audio.preload = 'auto';
+              audio.muted = fadeToBlackRef.current;
               audio.loop = songSeq.loop !== false;
               audio.volume = finalSongVolume;
               audio.onerror = () => { console.error('[song] playback error'); };
@@ -634,8 +672,14 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
 
   useEffect(() => {
     if (!dataLoaded || !audioRef.current) return;
-    applyMasterGain(audioRef.current, masterGain);
-  }, [dataLoaded, masterGain]);
+    applyMasterGain(audioRef.current, outputGain);
+  }, [dataLoaded, outputGain]);
+
+  useEffect(() => {
+    for (const audio of [songAudioRef.current, ...sceneInstantAudiosRef.current, ...activeInstantAudiosRef.current.keys()]) {
+      if (audio) audio.muted = fadeToBlack;
+    }
+  }, [fadeToBlack]);
 
   const stageContainerStyle = embedded
     ? { width: '100%', height: '100%' }
@@ -661,6 +705,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
 
   const liveStage = (
     <div className={stageContainerClass} style={stageContainerStyle}>
+      {layers?.video ? <VideoLayerView layer={layers.video} gain={outputGain} /> : null}
       {layerAvailability.content ? (
         showLogoSlide ? (
           <CallsignSlide currentTime={callsignTime} audioRef={audioRef} />
@@ -669,9 +714,19 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         ) : (
           <div className='absolute inset-0 bg-black' />
         )
-      ) : (
+      ) : layers?.video ? null : (
         <div className='absolute inset-0 bg-black' />
       )}
+
+      {layers?.chyron ? (
+        <FifthBellChyron
+          text={layers.chyron.text}
+          show
+          useMarquee={layers.chyron.useMarquee}
+          socialHandles={layers.chyron.socialHandles}
+        />
+      ) : null}
+      {layers?.logo ? <ToniLogo logos={[`${assetBaseUrl}/images/fifthbell.png`]} /> : null}
 
       {isMarqueeVisible && (
         <div className='absolute bottom-0 left-0 right-0 z-100 transition-transform duration-1000 ease-in-out translate-y-0'>
@@ -693,7 +748,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         </div>
       )}
 
-      {(config.showWorldClocks || config.showBellIcon) && (
+      {(layers?.clock ?? true) && (config.showWorldClocks || config.showBellIcon) && (
         <div className='absolute top-16 right-24 z-50 flex items-start gap-6'>
           {config.showWorldClocks && (
             <div className='flex items-start pt-1.5'>
@@ -714,6 +769,15 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
             </div>
           )}
         </div>
+      )}
+      {controlledBySceneRenderer ? null : (
+        <div
+          data-layer='fade-to-black'
+          data-active={fadeToBlack}
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-0 bg-black transition-opacity duration-1000'
+          style={{ opacity: fadeToBlack ? 1 : 0, zIndex: 200 }}
+        />
       )}
     </div>
   );

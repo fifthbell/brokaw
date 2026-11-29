@@ -82,7 +82,7 @@ describe('live-program Alcantara contract', () => {
 
   it('rejects malformed, incompatible, and cross-program payloads diagnostically', () => {
     expect(parseProgramEvent({ programId: 'fifthbell' }, 'fifthbell')).toMatchObject({ event: null, diagnostic: { code: 'malformed-event' } });
-    expect(parseProgramEvent({ type: 'scene_cleared', version: 1, schemaVersion: 2 }, 'fifthbell')).toMatchObject({ event: null, diagnostic: { code: 'incompatible-schema' } });
+    expect(parseProgramEvent({ type: 'scene_cleared', version: 1, schemaVersion: 3 }, 'fifthbell')).toMatchObject({ event: null, diagnostic: { code: 'incompatible-schema' } });
     expect(parseProgramEvent({ type: 'scene_cleared', version: 1, programId: 'other' }, 'fifthbell')).toMatchObject({ event: null, diagnostic: { code: 'program-mismatch' } });
 
     // Test snapshot fallback when event and current programId are absent
@@ -142,7 +142,10 @@ describe("Alcantara's public program contract (contractVersion 1)", () => {
     const staged = reconcileProgramEvent(changed.state, { type: 'scene_staged', version: 2, scene: publicScene, stagedSceneId: 34 });
     expect(staged).toMatchObject({ accepted: true, state: { stagedSceneId: 34 } });
     const updated = reconcileProgramEvent(staged.state, { type: 'scene_update', version: 3, scene: { ...publicScene, chyronText: 'Now' } });
-    expect(updated).toMatchObject({ accepted: true, state: { activeScene: { chyronText: 'Now' } } });
+    expect(updated).toMatchObject({ accepted: true, state: { stagedScene: { chyronText: 'Now' }, activeScene: { chyronText: '' } } });
+    const other = reconcileProgramEvent(updated.state, { type: 'scene_update', version: 4, scene: { ...publicScene, id: 99 } });
+    expect(other).toMatchObject({ accepted: true, state: { version: 4, activeSceneId: 16 } });
+    expect(other.state?.activeScene?.id).toBe(16);
   });
 
   it('takes a templated snapshot over a public one when the show gains a template', () => {

@@ -126,7 +126,7 @@ describe('untrusted JSON is rejected at the public parsing boundary', () => {
     expect(parseProgramEvent({ type, programId: PROGRAM }, PROGRAM).event).toBeNull();
   });
 
-  it.each([2, '1', null])('rejects incompatible explicit schema versions: %j', (schemaVersion) => {
+  it.each([3, '1', null])('rejects incompatible explicit schema versions: %j', (schemaVersion) => {
     for (const payload of [
       { ...snapshot(), schemaVersion },
       { type: 'scene_cleared', programId: PROGRAM, version: 5, schemaVersion },
@@ -316,7 +316,7 @@ describe('admitted SSE events reconcile through the public state boundary', () =
 
   it.each([
     ['programId', 'other-program', 'program-mismatch'],
-    ['schemaVersion', 2, 'incompatible-schema'],
+    ['schemaVersion', 3, 'incompatible-schema'],
   ])('rejects nested %s disagreement despite an admitted event envelope', (field, value, code) => {
     const current = currentState();
     const replacement = { ...snapshot(1), [field]: value };

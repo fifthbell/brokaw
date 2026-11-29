@@ -258,7 +258,7 @@ export const SnapshotAndSceneTransitions: Story = {
       type: "scene_update",
       programId: PROGRAM,
       version: 11,
-      scene: scene(11, "UPDATED STUDIO"),
+      scene: scene(10, "UPDATED STUDIO"),
     });
     await canvas.findByText("UPDATED STUDIO");
     await expect(canvas.queryByText("SNAPSHOT STUDIO")).toBeNull();
@@ -348,7 +348,7 @@ export const RejectedUpdatesPreserveTheActiveScene: Story = {
       type: "scene_update",
       programId: PROGRAM,
       version: 11,
-      scene: scene(11, "RECOVERED STUDIO"),
+      scene: scene(10, "RECOVERED STUDIO"),
     });
     await canvas.findByText("RECOVERED STUDIO");
     await expect(transport.unexpected).toEqual([]);
@@ -415,7 +415,7 @@ export const StreamFailureRetainsStateAndReconnectsWithAFreshSnapshot: Story = {
       type: "scene_update",
       programId: PROGRAM,
       version: 11,
-      scene: scene(11, "LAST VALID STUDIO"),
+      scene: scene(10, "LAST VALID STUDIO"),
     });
     await canvas.findByText("LAST VALID STUDIO");
     transport.streams[0].error(transport.interruption);

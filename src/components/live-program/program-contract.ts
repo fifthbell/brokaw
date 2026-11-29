@@ -1,4 +1,6 @@
 export const LIVE_PROGRAM_SCHEMA_VERSION = 1;
+/** A contract v2 registration's state and signals carry schemaVersion 2. */
+const ACCEPTED_SCHEMA_VERSIONS: unknown[] = [undefined, LIVE_PROGRAM_SCHEMA_VERSION, 2];
 
 export interface Layout {
   id?: number;
@@ -24,6 +26,7 @@ export interface ProgramState {
   activeScene: Scene | null;
   stagedSceneId?: number | null;
   stagedScene?: Scene | null;
+  fadeToBlack?: boolean;
   updatedAt?: string;
   version: number;
 }
@@ -108,7 +111,7 @@ function isPublicScene(value: unknown): value is Scene {
 }
 
 function schemaDiagnostic(payload: Record<string, unknown>): ProgramDiagnostic | undefined {
-  if (payload.schemaVersion === undefined || payload.schemaVersion === LIVE_PROGRAM_SCHEMA_VERSION) {
+  if (ACCEPTED_SCHEMA_VERSIONS.includes(payload.schemaVersion)) {
     return undefined;
   }
   return {
@@ -215,7 +218,9 @@ export function reconcileProgramEvent(current: ProgramState | null, event: Progr
     return { state: { ...current, stagedSceneId: typeof event.stagedSceneId === 'number' ? event.stagedSceneId : null, stagedScene: (event.scene ?? null) as Scene | null, version }, accepted: true };
   }
   if (event.type === 'scene_update' && sceneShape(event.scene)) {
-    return { state: { ...current, activeScene: event.scene, version }, accepted: true };
+    // Alcantara sends it for any scene assigned to the program: only the one on air redraws.
+    const key = event.scene.id === current.activeSceneId ? 'activeScene' : event.scene.id === current.stagedSceneId ? 'stagedScene' : null;
+    return { state: key ? { ...current, [key]: event.scene, version } : { ...current, version }, accepted: true };
   }
   if (event.type === 'scene_cleared') {
     return { state: { ...current, activeSceneId: null, activeScene: null, version }, accepted: true };

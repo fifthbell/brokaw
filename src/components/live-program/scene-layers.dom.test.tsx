@@ -1,0 +1,174 @@
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import LiveProgram from './LiveProgram.js';
+import { VideoLayerView } from './components/VideoLayerView.js';
+import type { VideoLayer } from './scene-layers.js';
+
+const hls = vi.hoisted(() => {
+  const players: Array<{
+    handlers: Record<string, (...args: unknown[]) => void>;
+    loadSource: ReturnType<typeof vi.fn>;
+    attachMedia: ReturnType<typeof vi.fn>;
+    recoverMediaError: ReturnType<typeof vi.fn>;
+    destroy: ReturnType<typeof vi.fn>;
+  }> = [];
+  return { players, supported: true };
+});
+vi.mock('hls.js', () => ({
+  default: class {
+    static isSupported = () => hls.supported;
+    static Events = { MANIFEST_PARSED: 'parsed', ERROR: 'error' };
+    static ErrorTypes = { MEDIA_ERROR: 'media' };
+    handlers: Record<string, (...args: unknown[]) => void> = {};
+    loadSource = vi.fn();
+    attachMedia = vi.fn();
+    recoverMediaError = vi.fn();
+    destroy = vi.fn();
+    constructor() {
+      hls.players.push(this);
+    }
+    on(event: string, handler: (...args: unknown[]) => void) {
+      this.handlers[event] = handler;
+    }
+  },
+}));
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLDivElement;
+let root: Root;
+let play: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  hls.players.length = 0;
+  hls.supported = true;
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const layer = (overrides: Partial<VideoLayer> = {}): VideoLayer => ({
+  sourceUrl: 'https://x.example/live.m3u8',
+  loop: false,
+  autoPlay: true,
+  showControls: false,
+  objectFit: 'cover',
+  ...overrides,
+});
+const render = (element: React.ReactElement) => act(async () => root.render(element));
+const video = () => container.querySelector('video')!;
+
+describe('VideoLayerView', () => {
+  it('plays HLS through hls.js, muted at zero gain, and releases it', async () => {
+    await render(<VideoLayerView layer={layer()} gain={1} />);
+    const player = hls.players[0];
+    expect(player.loadSource).toHaveBeenCalledWith('https://x.example/live.m3u8');
+    await act(async () => player.handlers.parsed());
+    expect(play).toHaveBeenCalledTimes(1);
+    await render(<VideoLayerView layer={layer()} gain={0} />);
+    expect(video().muted).toBe(true);
+    await render(<VideoLayerView layer={layer({ sourceUrl: 'https://x.example/clip.mp4' })} gain={1} />);
+    expect(player.destroy).toHaveBeenCalled();
+    expect(video().getAttribute('src')).toBe('https://x.example/clip.mp4');
+  });
+
+  it('recovers a media error and reloads after any other fatal one', async () => {
+    vi.useFakeTimers();
+    await render(<VideoLayerView layer={layer()} gain={1} />);
+    const player = hls.players[0];
+    player.handlers.error('error', { fatal: false });
+    player.handlers.error('error', { fatal: true, type: 'media', details: 'buffer' });
+    expect(player.recoverMediaError).toHaveBeenCalledTimes(1);
+    player.handlers.error('error', { fatal: true, type: 'network', details: 'manifest' });
+    vi.advanceTimersByTime(3000);
+    expect(player.loadSource).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to muted playback when sound is blocked, and says when it cannot start', async () => {
+    hls.supported = false;
+    play.mockRejectedValue(new Error('NotAllowedError'));
+    await render(<VideoLayerView layer={layer()} gain={1} />);
+    await act(async () => {});
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenCalledWith('[live-program] video did not start', expect.any(Error));
+  });
+
+  it('does not start a video that is not set to autoplay', async () => {
+    await render(<VideoLayerView layer={layer({ sourceUrl: 'https://x.example/clip.mp4', autoPlay: false })} gain={1} />);
+    expect(play).not.toHaveBeenCalled();
+  });
+});
+
+const cameraScene = {
+  id: 16,
+  layout: { componentType: 'fifthbell-clock,video-stream,toni-chyron,toni-logo' },
+  chyronText: 'From the scene',
+  metadata: JSON.stringify({
+    'video-stream': { sourceUrl: 'https://x.example/live.m3u8' },
+    'toni-chyron': { text: 'Stored text' },
+    'fifthbell-clock': { showWorldClocks: false },
+  }),
+};
+
+describe('LiveProgram on its own page', () => {
+  it('draws the scene on air, follows chyron updates and fades to black', async () => {
+    let send!: (message: unknown) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/state'))
+          return Response.json({ activeSceneId: 16, version: 1, fadeToBlack: false, stingers: [], activeScene: cameraScene, stagedScene: null });
+        if (url.endsWith('/events')) {
+          const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+              send = (message) => controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(message)}\n\n`));
+            },
+          });
+          return new Response(body);
+        }
+        return new Response('down', { status: 500 });
+      }),
+    );
+    const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    await render(<LiveProgram programId='fifthbell' apiBaseUrl='https://api.example' />);
+    for (let i = 0; i < 20 && !(video() && send); i += 1) await settle();
+    expect(video()).toBeTruthy();
+    expect(container.textContent).toContain('Stored text');
+    expect(container.querySelector('.toni-logo-image')?.getAttribute('src')).toBe('./fifthbell/images/fifthbell.png');
+    const fade = () => container.querySelector('[data-layer="fade-to-black"]')!;
+    expect(fade().getAttribute('data-active')).toBe('false');
+
+    await act(async () => send({ type: 'chyron_update', sceneId: 16, chyronText: 'Updated live' }));
+    // The chyron crossfades for 300 ms before it shows the new text.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(container.textContent).toContain('Updated live');
+
+    await act(async () => send({ type: 'instant_play', instant: { audioUrl: 'https://x.example/i.mp3', name: 'hit' } }));
+    await act(async () => send({ type: 'fade_to_black', active: true, version: 2 }));
+    await settle();
+    expect(fade().getAttribute('data-active')).toBe('true');
+    expect(video().muted).toBe(true);
+
+    await act(async () => send({ type: 'chyron_update', scene: { id: 16 } }));
+    await act(async () => send({ type: 'fade_to_black', active: false }));
+    await settle();
+    expect(fade().getAttribute('data-active')).toBe('false');
+    expect(video().muted).toBe(false);
+  });
+});

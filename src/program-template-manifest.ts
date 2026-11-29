@@ -1,5 +1,5 @@
 export const PROGRAM_TEMPLATE_KIND = "alcantara.program-template";
-export const PROGRAM_TEMPLATE_CONTRACT_VERSION = 1;
+export const PROGRAM_TEMPLATE_CONTRACT_VERSION = 2;
 
 export const liveProgramTemplateContract = {
   kind: PROGRAM_TEMPLATE_KIND,
@@ -8,17 +8,15 @@ export const liveProgramTemplateContract = {
   name: "Fifthbell Live Program",
   entrypoint: "index.html",
   capabilities: [
-    "audio.mixing",
     "audio.playback",
     "media.groups",
-    "program.reload",
-    "scene.activation",
     "scene.configuration",
-    "scene.staging",
     "stinger.transitions",
+    "source.external-video",
+    "display.clock",
   ],
   control: {
-    protocol: "alcantara.program.v1",
+    protocol: "alcantara.program.v2",
     transport: "server-sent-events",
     snapshotPath: "state",
     eventsPath: "events",
@@ -29,6 +27,8 @@ export const liveProgramTemplateContract = {
     signals: [
       "audio_bus_update",
       "broadcast_settings_update",
+      "chyron_update",
+      "fade_to_black",
       "heartbeat",
       "instant_play",
       "instant_stop_all",

@@ -80,7 +80,7 @@ export default defineConfig({
           ...liveProgramTemplateContract,
           package: '@fifthbell/brokaw',
           bundleVersion: packageVersion,
-          schemaVersion: 1,
+          schemaVersion: 2,
           statePath: 'state',
           eventsPath: 'events',
           files,

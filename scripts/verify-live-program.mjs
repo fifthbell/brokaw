@@ -10,23 +10,21 @@ assert(byKey.has('live-program-manifest.json'), 'live-program bundle must includ
 const manifest = JSON.parse(byKey.get('live-program-manifest.json').body.toString('utf8'));
 assert.equal(manifest.package, '@fifthbell/brokaw');
 assert.equal(manifest.kind, 'alcantara.program-template');
-assert.equal(manifest.contractVersion, 1);
+assert.equal(manifest.contractVersion, 2);
 assert.equal(manifest.id, 'fifthbell.live-program');
 assert.equal(manifest.name, 'Fifthbell Live Program');
-assert.equal(manifest.schemaVersion, 1);
+assert.equal(manifest.schemaVersion, 2);
 assert.equal(manifest.entrypoint, 'index.html');
 assert.deepEqual(manifest.capabilities, [
-  'audio.mixing',
   'audio.playback',
   'media.groups',
-  'program.reload',
-  'scene.activation',
   'scene.configuration',
-  'scene.staging',
   'stinger.transitions',
+  'source.external-video',
+  'display.clock',
 ]);
 assert.deepEqual(manifest.control, {
-  protocol: 'alcantara.program.v1',
+  protocol: 'alcantara.program.v2',
   transport: 'server-sent-events',
   snapshotPath: 'state',
   eventsPath: 'events',
@@ -37,6 +35,8 @@ assert.deepEqual(manifest.control, {
   signals: [
     'audio_bus_update',
     'broadcast_settings_update',
+    'chyron_update',
+    'fade_to_black',
     'heartbeat',
     'instant_play',
     'instant_stop_all',

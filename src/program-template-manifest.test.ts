@@ -8,7 +8,7 @@ import {
 describe("program template manifest", () => {
   it("declares the accepted contract identity and version", () => {
     expect(PROGRAM_TEMPLATE_KIND).toBe("alcantara.program-template");
-    expect(PROGRAM_TEMPLATE_CONTRACT_VERSION).toBe(1);
+    expect(PROGRAM_TEMPLATE_CONTRACT_VERSION).toBe(2);
     expect(liveProgramTemplateContract.kind).toBe(PROGRAM_TEMPLATE_KIND);
     expect(liveProgramTemplateContract.contractVersion).toBe(PROGRAM_TEMPLATE_CONTRACT_VERSION);
     expect(liveProgramTemplateContract.id).toBe("fifthbell.live-program");
@@ -17,16 +17,13 @@ describe("program template manifest", () => {
   });
 
   it("declares expected capabilities and control protocol", () => {
-    expect(liveProgramTemplateContract.capabilities).toContain("audio.mixing");
     expect(liveProgramTemplateContract.capabilities).toContain("audio.playback");
     expect(liveProgramTemplateContract.capabilities).toContain("media.groups");
-    expect(liveProgramTemplateContract.capabilities).toContain("program.reload");
-    expect(liveProgramTemplateContract.capabilities).toContain("scene.activation");
     expect(liveProgramTemplateContract.capabilities).toContain("scene.configuration");
-    expect(liveProgramTemplateContract.capabilities).toContain("scene.staging");
+    expect(liveProgramTemplateContract.capabilities).toContain("source.external-video");
     expect(liveProgramTemplateContract.capabilities).toContain("stinger.transitions");
 
-    expect(liveProgramTemplateContract.control.protocol).toBe("alcantara.program.v1");
+    expect(liveProgramTemplateContract.control.protocol).toBe("alcantara.program.v2");
     expect(liveProgramTemplateContract.control.transport).toBe("server-sent-events");
     expect(liveProgramTemplateContract.control.snapshotPath).toBe("state");
     expect(liveProgramTemplateContract.control.eventsPath).toBe("events");
