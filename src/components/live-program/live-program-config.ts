@@ -2,22 +2,7 @@
 // settings. Internal to the live program; not part of the package exports.
 import { DEFAULT_WORLD_CLOCK_CITIES } from './components/WorldClocks.js';
 import { type SupportedLanguage } from './i18n.js';
-
-export interface Layout {
-  id: number;
-  name: string;
-  componentType: string;
-  settings: string;
-}
-
-export interface Scene {
-  id: number;
-  name: string;
-  layoutId: number;
-  layout: Layout;
-  chyronText: string | null;
-  metadata: string | null;
-}
+import type { Scene } from './program-contract.js';
 
 export interface FifthBellWorldClockCity {
   city: string;
@@ -212,7 +197,7 @@ export function toRecord(value: unknown): Record<string, unknown> {
   return {};
 }
 
-export function parseSceneMetadata(scene: Scene | null): Record<string, unknown> {
+export function parseSceneMetadata(scene: Partial<Scene> | null): Record<string, unknown> {
   if (!scene || !scene.metadata) {
     return {};
   }

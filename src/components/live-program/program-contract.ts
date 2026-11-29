@@ -1,29 +1,30 @@
 export const LIVE_PROGRAM_SCHEMA_VERSION = 1;
 
 export interface Layout {
-  id: number;
-  name: string;
+  id?: number;
+  name?: string;
   componentType: string;
-  settings: string;
+  settings?: string;
 }
 
+/** Alcantara's public contract sends only id, layout.componentType, chyronText and metadata. */
 export interface Scene {
   id: number;
-  name: string;
-  layoutId: number;
+  name?: string;
+  layoutId?: number;
   layout: Layout;
-  chyronText: string | null;
-  metadata: string | null;
+  chyronText?: string | null;
+  metadata?: string | null;
 }
 
 export interface ProgramState {
-  id: number;
+  id?: number;
   programId?: string;
   activeSceneId: number | null;
   activeScene: Scene | null;
   stagedSceneId?: number | null;
   stagedScene?: Scene | null;
-  updatedAt: string;
+  updatedAt?: string;
   version: number;
 }
 
@@ -88,6 +89,24 @@ function isScene(value: unknown): value is Scene {
   );
 }
 
+/**
+ * Alcantara's public program contract (contractVersion 1) carries no row id and
+ * no updatedAt, and cuts each scene to what an on-air page reads.
+ */
+function isPublicSnapshot(value: object): boolean {
+  return !('id' in value) && !('updatedAt' in value);
+}
+
+function isPublicScene(value: unknown): value is Scene {
+  if (!isRecord(value) || !isRecord(value.layout)) return false;
+  return (
+    typeof value.id === 'number' &&
+    typeof value.layout.componentType === 'string' &&
+    (value.chyronText === undefined || value.chyronText === null || typeof value.chyronText === 'string') &&
+    (value.metadata === undefined || value.metadata === null || typeof value.metadata === 'string')
+  );
+}
+
 function schemaDiagnostic(payload: Record<string, unknown>): ProgramDiagnostic | undefined {
   if (payload.schemaVersion === undefined || payload.schemaVersion === LIVE_PROGRAM_SCHEMA_VERSION) {
     return undefined;
@@ -123,13 +142,14 @@ export function parseProgramSnapshot(payload: unknown, expectedProgramId: string
   if (typeof payload.programId === 'string' && payload.programId !== expectedProgramId) {
     return { state: null, accepted: false, diagnostic: { code: 'program-mismatch', message: `Expected program ${expectedProgramId}, received ${payload.programId}`, payload } };
   }
+  const publicShape = isPublicSnapshot(payload);
+  const sceneShape = publicShape ? isPublicScene : isScene;
   if (
-    typeof payload.id !== 'number' ||
+    (!publicShape && (typeof payload.id !== 'number' || typeof payload.updatedAt !== 'string')) ||
     !isVersion(payload.version) ||
-    typeof payload.updatedAt !== 'string' ||
     !(payload.activeSceneId === null || typeof payload.activeSceneId === 'number') ||
-    !(payload.activeScene === null || isScene(payload.activeScene)) ||
-    !(payload.stagedScene === undefined || payload.stagedScene === null || isScene(payload.stagedScene))
+    !(payload.activeScene === null || sceneShape(payload.activeScene)) ||
+    !(payload.stagedScene === undefined || payload.stagedScene === null || sceneShape(payload.stagedScene))
   ) {
     return { state: null, accepted: false, diagnostic: { code: 'malformed-snapshot', message: 'Program snapshot is missing required state fields or a valid version', payload } };
   }
@@ -154,12 +174,17 @@ export function parseProgramEvent(payload: unknown, expectedProgramId: string): 
 export function reconcileProgramSnapshot(current: ProgramState | null, payload: unknown, expectedProgramId: string): ProgramStateResult {
   const parsed = parseProgramSnapshot(payload, expectedProgramId);
   if (!parsed.accepted || !parsed.state) return parsed;
+  // The public contract has no timestamp, and its version counter starts over
+  // when Alcantara restarts: a freshly read snapshot that differs is current.
+  if (current && isPublicSnapshot(parsed.state) && JSON.stringify(parsed.state) !== JSON.stringify(current)) {
+    return parsed;
+  }
   if (current && parsed.state.version === current.version) {
     return { state: current, accepted: false, diagnostic: { code: 'stale-update', message: `Ignored snapshot version ${parsed.state.version}; current version is ${current.version}`, payload } };
   }
   if (current && parsed.state.version < current.version) {
-    const currentUpdatedAt = Date.parse(current.updatedAt);
-    const candidateUpdatedAt = Date.parse(parsed.state.updatedAt);
+    const currentUpdatedAt = Date.parse(current.updatedAt ?? '');
+    const candidateUpdatedAt = Date.parse(parsed.state.updatedAt ?? '');
     if (!Number.isFinite(candidateUpdatedAt) || candidateUpdatedAt < currentUpdatedAt) {
       return { state: current, accepted: false, diagnostic: { code: 'stale-update', message: `Ignored snapshot version ${parsed.state.version}; current version is ${current.version}`, payload } };
     }
@@ -182,13 +207,14 @@ export function reconcileProgramEvent(current: ProgramState | null, event: Progr
   if (!current) {
     return { state: null, accepted: false, diagnostic: { code: 'malformed-event', message: `Cannot apply ${event.type} before a valid snapshot`, payload: event } };
   }
+  const sceneShape = isPublicSnapshot(current) ? isPublicScene : isScene;
   if (event.type === 'scene_staged') {
-    if (!(event.scene === null || isScene(event.scene))) {
+    if (!(event.scene === null || sceneShape(event.scene))) {
       return { state: current, accepted: false, diagnostic: { code: 'malformed-event', message: 'scene_staged contains an invalid scene', payload: event } };
     }
-    return { state: { ...current, stagedSceneId: typeof event.stagedSceneId === 'number' ? event.stagedSceneId : null, stagedScene: event.scene ?? null, version }, accepted: true };
+    return { state: { ...current, stagedSceneId: typeof event.stagedSceneId === 'number' ? event.stagedSceneId : null, stagedScene: (event.scene ?? null) as Scene | null, version }, accepted: true };
   }
-  if (event.type === 'scene_update' && isScene(event.scene)) {
+  if (event.type === 'scene_update' && sceneShape(event.scene)) {
     return { state: { ...current, activeScene: event.scene, version }, accepted: true };
   }
   if (event.type === 'scene_cleared') {

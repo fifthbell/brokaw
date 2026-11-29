@@ -5,8 +5,7 @@ import {
   reconcileProgramEvent,
   reconcileProgramSnapshot,
   resolveProgramEndpoint,
-  type ProgramState,
-} from './program-contract.js';
+  type ProgramState, parseProgramSnapshot } from './program-contract.js';
 
 const snapshot = (version: number): ProgramState => ({
   id: 1,
@@ -100,5 +99,49 @@ describe('live-program Alcantara contract', () => {
       state: { ...snapshot(1), programId: undefined },
     } as any);
     expect(emptyProgResult.accepted).toBe(true);
+  });
+});
+
+describe("Alcantara's public program contract (contractVersion 1)", () => {
+  // The shape production serves: no row id, no updatedAt, scenes cut to what a page reads.
+  const publicScene = { id: 34, layout: { componentType: 'fifthbell-content,toni-clock' }, chyronText: '', metadata: '{}' };
+  const publicSnapshot = (version: number, activeSceneId = 34) => ({
+    activeSceneId,
+    version,
+    fadeToBlack: false,
+    stingers: [],
+    activeScene: { ...publicScene, id: activeSceneId },
+    stagedScene: publicScene,
+  });
+
+  it('accepts the snapshot at version 0', () => {
+    const payload = publicSnapshot(0);
+    expect(parseProgramSnapshot(payload, 'fifthbell')).toEqual({ accepted: true, state: payload });
+  });
+
+  it.each([
+    ['activeScene', { id: 34 }],
+    ['activeScene', { ...publicScene, layout: {} }],
+    ['activeScene', { ...publicScene, metadata: 4 }],
+    ['activeScene', { ...publicScene, chyronText: 4 }],
+    ['version', -1],
+  ])('still rejects a malformed %s', (field, value) => {
+    expect(parseProgramSnapshot({ ...publicSnapshot(0), [field]: value }, 'fifthbell').accepted).toBe(false);
+  });
+
+  it('takes a differing snapshot whatever its version, and ignores an identical one', () => {
+    const current = parseProgramSnapshot(publicSnapshot(7), 'fifthbell').state!;
+    expect(reconcileProgramSnapshot(current, publicSnapshot(0, 16), 'fifthbell')).toMatchObject({ accepted: true, state: { activeSceneId: 16 } });
+    expect(reconcileProgramSnapshot(current, publicSnapshot(7), 'fifthbell')).toMatchObject({ accepted: false, diagnostic: { code: 'stale-update' } });
+  });
+
+  it('applies a scene change and cut scene events', () => {
+    const current = parseProgramSnapshot(publicSnapshot(0), 'fifthbell').state!;
+    const changed = reconcileProgramEvent(current, { type: 'scene_change', version: 1, state: publicSnapshot(1, 16) });
+    expect(changed).toMatchObject({ accepted: true, state: { activeSceneId: 16, version: 1 } });
+    const staged = reconcileProgramEvent(changed.state, { type: 'scene_staged', version: 2, scene: publicScene, stagedSceneId: 34 });
+    expect(staged).toMatchObject({ accepted: true, state: { stagedSceneId: 34 } });
+    const updated = reconcileProgramEvent(staged.state, { type: 'scene_update', version: 3, scene: { ...publicScene, chyronText: 'Now' } });
+    expect(updated).toMatchObject({ accepted: true, state: { activeScene: { chyronText: 'Now' } } });
   });
 });

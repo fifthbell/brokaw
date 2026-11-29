@@ -20,8 +20,7 @@ const event: Event = {
 
 /** One fetch stub for every source; each source's status is set per test. */
 function stubSources(
-  status: Partial<Record<'events' | 'weather' | 'markets' | 'earthquakes' | 'homepage' | 'auburnale', number>> = {},
-  auburnaleEvents: unknown[] = [],
+  status: Partial<Record<'events' | 'weather' | 'markets' | 'earthquakes' | 'homepage', number>> = {},
   unreachablePaths: string[] = [],
 ) {
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
@@ -42,9 +41,6 @@ function stubSources(
         articles: [{ id: 5, title: 'Fictional homepage story', excerpt: 'Fixture', slug: 'story', featuredImage: { url: 'https://fixture.invalid/i.jpg' }, publishedAt: new Date().toISOString() }],
         breakingNews: { main: { title: 'Fictional live coverage', image: '', url: '/live' }, updates: [] },
       });
-    }
-    if (url.port === '3000' && url.pathname === '/events') {
-      return fail('auburnale') ?? Response.json({ data: auburnaleEvents });
     }
     return new Response('unexpected', { status: 404 });
   });
@@ -150,10 +146,10 @@ describe('program data sources', () => {
     expect(await fetchEarthquakes('es')).toEqual([]);
   });
 
-  it('keeps the last live event for 30 minutes when both of its sources fail, then drops it', async () => {
+  it('keeps the last live event for 30 minutes when its feed fails, then drops it', async () => {
     stubSources();
     expect((await fetchLiveEvent('es'))?.title).toBe('Fictional live coverage');
-    stubSources({ homepage: 500, auburnale: 500 });
+    stubSources({ homepage: 500 });
     vi.setSystemTime(new Date(START.getTime() + 30 * MINUTE));
     expect((await fetchLiveEvent('es'))?.title).toBe('Fictional live coverage');
     expect(console.warn).toHaveBeenCalledWith('[live-program] live event unavailable');
@@ -161,29 +157,14 @@ describe('program data sources', () => {
     expect(await fetchLiveEvent('es')).toBeNull();
   });
 
-  it('shows no live event at once when a source answers that there is none', async () => {
-    stubSources();
-    expect((await fetchLiveEvent('it'))?.title).toBe('Fictional live coverage');
-    // The feed fails, but Auburnale answers with no live event: that answer is shown, not the old one.
-    stubSources({ homepage: 500 });
-    expect(await fetchLiveEvent('it')).toBeNull();
-  });
-
   it('keeps the last good markets when the request itself fails', async () => {
     stubSources();
     vi.setSystemTime(new Date(START.getTime() + 2 * 60 * MINUTE));
     expect(await fetchMarketData()).toHaveLength(1);
-    stubSources({}, [], ['/broadcast/markets']);
+    stubSources({}, ['/broadcast/markets']);
     vi.setSystemTime(new Date(START.getTime() + 2 * 60 * MINUTE + 16 * MINUTE));
     expect(await fetchMarketData()).toHaveLength(1);
     expect(console.error).toHaveBeenCalledWith('[MarketsSegment] Failed to fetch market data:', expect.any(TypeError));
   });
 
-  it('takes the live event from Auburnale when the homepage feed fails', async () => {
-    stubSources({ homepage: 500 }, [{
-      title: 'Fictional match', slug: 'fictional-match', sofascore_id: 42, eventDate: '2026-11-17T05:30:00Z',
-      categories: [{ name: 'FOOTBALL' }], featuredImage: { url: 'https://fixture.invalid/m.jpg', alt: 'Match' }, updates: [],
-    }]);
-    expect(await fetchLiveEvent('en')).toMatchObject({ title: 'Fictional match', category: 'FOOTBALL', url: '/fictional-match', sofascore_id: 42 });
-  });
 });
