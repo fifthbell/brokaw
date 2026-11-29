@@ -88,7 +88,8 @@ export function liveProgramReleaseFiles(
   const index = bundleFiles.find((file) => file.key === "index.html");
   if (!index) throw new Error("live-program bundle is missing index.html");
 
-  const relativeReleasePrefix = `live-program.v${version}`;
+  // The CDN's immutable release namespace (fifthbell/delivery, "Live-program CDN cache contract").
+  const relativeReleasePrefix = `program-releases/${version}`;
   const releasePrefix = `html/${relativeReleasePrefix}`;
   return [
     ...bundleFiles.map((file) => ({

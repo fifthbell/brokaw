@@ -28,11 +28,11 @@ describe("live-program release renderable", () => {
     expect(
       release
         .slice(0, -1)
-        .every((file) => file.key.startsWith(`html/live-program.v${version}/`)),
+        .every((file) => file.key.startsWith(`html/program-releases/${version}/`)),
     ).toBe(true);
 
     const canonical = release.at(-1)?.body.toString("utf8") ?? "";
-    expect(canonical).toContain(`<base href="./live-program.v${version}/">`);
+    expect(canonical).toContain(`<base href="./program-releases/${version}/">`);
     expect(canonical).toContain(
       'window.__FIFTHBELL_LIVE_PROGRAM_CONFIG__={"programId":"fifthbell","apiBaseUrl":"https://api.example.test/program/fifthbell"}',
     );

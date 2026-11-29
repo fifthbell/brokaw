@@ -67,6 +67,12 @@ page is unchanged. See [docs/captured-catalog-readers.md](docs/captured-catalog-
 
 `liveProgramPageFiles()` returns the deployable bundle as deterministic `{ key, body, contentType }` entries. It includes `index.html`, versioned JavaScript and CSS, every image/audio/font dependency, and `live-program-manifest.json`. The manifest records the Brokaw package version, renderer schema version, file byte sizes, content types, and SHA-256 digests. It is also an `alcantara.program-template` contract: it declares the renderer entrypoint, supported capabilities, accepted signals, and the runtime parameters Alcantara supplies. A publisher such as Cronkite must upload every returned key under the same public prefix; the relative URLs then work at any Cronkite-owned path.
 
+**Publishing (fifthbell/cronkite#175).** The package's `dist/cronkite-manifest.json` lists the fifthbell
+release as static assets: immutable files under `html/program-releases/<version>/` and then `html/program.html`
+(`no-store`). Cronkite writes them with the rest of its basement when it publishes the basement of this version,
+into targets the CMS signs, and the basement receipt records the version and keys. There is no upload by hand.
+Rolling back is making an earlier version (0.1.89 or later) npm's `latest` and publishing the basement again.
+
 `liveProgramReleaseFiles({ programId, apiBaseUrl })` is the manifest-declared
 request renderable. It preserves the raw bundle export, emits versioned release
 objects, and places the configured `html/program.html` commit point last.

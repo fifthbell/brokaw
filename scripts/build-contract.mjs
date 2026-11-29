@@ -101,9 +101,51 @@ for (const schemaName of [
   ajv.compile(schema);
 }
 
+// The live-program release ships as static assets (fifthbell/cronkite#175): Cronkite writes them when it
+// loads this version, the immutable files first and html/program.html, the pointer, last.
+const LIVE_PROGRAM = { programId: "fifthbell", apiBaseUrl: "https://api.alcantara.gaulatti.com" };
+const IMMUTABLE = "public, max-age=31536000, immutable";
+const POINTER_KEY = "html/program.html";
+const releaseFiles = renderer.liveProgramReleaseFiles(LIVE_PROGRAM);
+if (releaseFiles.at(-1)?.key !== POINTER_KEY) {
+  throw new Error("the live-program pointer must be the last release file");
+}
+const releaseAssets = {};
+for (const file of releaseFiles) {
+  // A file the page bundle already packs is referenced there; one the release generates is written beside it.
+  const packed = `dist/live-program-page/${file.key.replace(`html/program-releases/${version}/`, "")}`;
+  const same = await readFile(join(root, packed)).then(
+    (body) => body.equals(file.body),
+    () => false,
+  );
+  const source = same ? packed : `dist/live-program-release/${file.key}`;
+  if (!same) {
+    await mkdir(dirname(join(root, source)), { recursive: true });
+    await writeFile(join(root, source), file.body);
+  }
+  await assertPackedFile(source, file.key);
+  releaseAssets[file.key] = {
+    source,
+    contentType: file.contentType,
+    cacheControl: file.key === POINTER_KEY ? "no-store, max-age=0, must-revalidate" : IMMUTABLE,
+  };
+}
+const emittedManifest = {
+  ...cronkiteManifest,
+  templateRendering: {
+    ...cronkiteManifest.templateRendering,
+    staticAssets: { ...cronkiteManifest.templateRendering.staticAssets, ...releaseAssets },
+  },
+};
+if (!validateManifest(emittedManifest)) {
+  throw new Error(
+    `Cronkite manifest with the live-program release is invalid: ${ajv.errorsText(validateManifest.errors, { separator: "; " })}`,
+  );
+}
+
 await writeFile(
   join(root, "dist", "cronkite-manifest.json"),
-  `${JSON.stringify(cronkiteManifest, null, 2)}\n`,
+  `${JSON.stringify(emittedManifest, null, 2)}\n`,
 );
 
 console.log(
