@@ -73,6 +73,18 @@ release as static assets: immutable files under `html/program-releases/<version>
 into targets the CMS signs, and the basement receipt records the version and keys. There is no upload by hand.
 Rolling back is making an earlier version (0.1.89 or later) npm's `latest` and publishing the basement again.
 
+A fifthbell release is done only after all of these:
+
+1. Release this package (its tag publishes to npm).
+2. Redeploy Cronkite: `gh workflow run Deploy -R fifthbell/cronkite`.
+3. Check `https://cdn.fifthbell.com/_cronkite/basement.json` names the version.
+4. Register the new manifest on the Alcántara show, with the Alcántara action `program_rename_program`:
+   `program_id` and `next_program_id` both `fifthbell`, `template_url`
+   `https://cdn.fifthbell.com/html/program-releases/<version>/live-program-manifest.json`.
+5. Load `https://cdn.fifthbell.com/html/program.html`: it draws the scene on air, with no console errors.
+
+A rollback ends with steps 3 to 5 for the earlier version.
+
 `liveProgramReleaseFiles({ programId, apiBaseUrl })` is the manifest-declared
 request renderable. It preserves the raw bundle export, emits versioned release
 objects, and places the configured `html/program.html` commit point last.
