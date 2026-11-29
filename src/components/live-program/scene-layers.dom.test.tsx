@@ -163,6 +163,8 @@ describe('LiveProgram on its own page', () => {
     await act(async () => send({ type: 'fade_to_black', active: true, version: 2 }));
     await settle();
     expect(fade().getAttribute('data-active')).toBe('true');
+    // Above every layer, the chyron's 1000 included.
+    expect(Number((fade() as HTMLElement).style.zIndex)).toBeGreaterThan(1000);
     expect(video().muted).toBe(true);
 
     await act(async () => send({ type: 'chyron_update', scene: { id: 16 } }));

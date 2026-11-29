@@ -776,7 +776,7 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
           data-active={fadeToBlack}
           aria-hidden='true'
           className='pointer-events-none absolute inset-0 bg-black transition-opacity duration-1000'
-          style={{ opacity: fadeToBlack ? 1 : 0, zIndex: 200 }}
+          style={{ opacity: fadeToBlack ? 1 : 0, zIndex: 2000 }}
         />
       )}
     </div>
