@@ -156,6 +156,23 @@ they do not claim physical audio-output verification.
 - CI validates typecheck, unit tests, and package build on pull requests and `main` pushes.
 - Package publish is triggered by pushing a `v*` tag.
 
+### Versions, rollout and rollback
+
+- A published version is immutable: npm never lets the same number be published
+  again, even after an unpublish. A defect is fixed in a new version. Check
+  `npm view @fifthbell/brokaw versions` before choosing a number.
+- Publishing changes nothing on the site by itself. Cronkite takes the package
+  at npm's `latest` dist-tag when it next starts, and the CMS then requests the
+  basement refresh. A tenant never pins a version.
+- Captured-catalog readers stay off until the selection producer supplies
+  `capturedSelection` ([captured catalog readers](docs/captured-catalog-readers.md)).
+- Rollback: move `latest` back to the last good version
+  (`npm dist-tag add @fifthbell/brokaw@<version> latest`) and restart Cronkite.
+  Never edit an extracted package in place. To turn off only the captured
+  readers, stop supplying `capturedSelection`.
+- Cronkite's `docs/OPERATING.md` ("Upgrade a CLS") has the checks to run after
+  either restart.
+
 ### Mediathek
 
 The `media-page` renderer emits one shared page for `/mediathek/<assignment-key>`.

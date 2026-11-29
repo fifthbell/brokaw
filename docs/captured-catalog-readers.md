@@ -130,4 +130,5 @@ helpers. For that reason the adapter ships as a committed, declared partial.
 
 Rollback is owned by the selection producer: stop supplying
 `capturedSelection` and every reader returns to its current source. A defect
-in a reader is fixed forward. Package version and publication belong to #31.
+in a reader is fixed forward. Package versions, publication and rollback are in the
+[README](../README.md#versions-rollout-and-rollback).
