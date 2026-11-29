@@ -144,4 +144,10 @@ describe("Alcantara's public program contract (contractVersion 1)", () => {
     const updated = reconcileProgramEvent(staged.state, { type: 'scene_update', version: 3, scene: { ...publicScene, chyronText: 'Now' } });
     expect(updated).toMatchObject({ accepted: true, state: { activeScene: { chyronText: 'Now' } } });
   });
+
+  it('takes a templated snapshot over a public one when the show gains a template', () => {
+    const current = parseProgramSnapshot(publicSnapshot(7), 'fifthbell').state!;
+    const templated = { ...publicSnapshot(0), id: 7, updatedAt: '2026-11-29T04:52:58.743Z', activeScene: null, stagedScene: null };
+    expect(reconcileProgramSnapshot(current, templated, 'fifthbell')).toMatchObject({ accepted: true, state: { version: 0 } });
+  });
 });

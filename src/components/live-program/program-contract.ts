@@ -184,7 +184,7 @@ export function reconcileProgramSnapshot(current: ProgramState | null, payload: 
   }
   if (current && parsed.state.version < current.version) {
     const currentUpdatedAt = Date.parse(current.updatedAt ?? '');
-    const candidateUpdatedAt = Date.parse(parsed.state.updatedAt ?? '');
+    const candidateUpdatedAt = Date.parse(parsed.state.updatedAt!);
     if (!Number.isFinite(candidateUpdatedAt) || candidateUpdatedAt < currentUpdatedAt) {
       return { state: current, accepted: false, diagnostic: { code: 'stale-update', message: `Ignored snapshot version ${parsed.state.version}; current version is ${current.version}`, payload } };
     }
