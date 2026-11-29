@@ -16,6 +16,11 @@ export interface VideoLayer {
   objectFit: 'cover' | 'contain';
 }
 
+export interface GuestLayer {
+  slotNumber: number;
+  objectFit: 'cover' | 'contain';
+}
+
 export interface ChyronLayer {
   text: string;
   useMarquee: boolean;
@@ -31,6 +36,7 @@ export interface SceneLayers {
   clock: boolean;
   logo: boolean;
   video: VideoLayer | null;
+  guest: GuestLayer | null;
   chyron: ChyronLayer | null;
   /** The scene metadata, with a `fifthbell-clock` layout's clock settings applied. */
   metadata: Record<string, unknown>;
@@ -67,6 +73,15 @@ export function resolveSceneLayers(scene: Scene | null, chyronOverride?: string,
         }
       : null;
 
+  const guestProps = toRecord(stored['webrtc-guest']);
+  const slot = guestProps.slotNumber;
+  const guest: GuestLayer | null = components.includes('webrtc-guest')
+    ? {
+        slotNumber: typeof slot === 'number' && slot >= 1 && slot <= 6 ? slot : 1,
+        objectFit: guestProps.objectFit === 'contain' ? 'contain' : 'cover',
+      }
+    : null;
+
   let chyron: ChyronLayer | null = null;
   if (has(CHYRONS)) {
     const props = { ...toRecord(stored['toni-chyron']), ...toRecord(stored['fifthbell-chyron']) };
@@ -94,6 +109,7 @@ export function resolveSceneLayers(scene: Scene | null, chyronOverride?: string,
     clock: unnamed || has(CLOCKS) || has(['fifthbell-content']),
     logo: components.includes('toni-logo'),
     video,
+    guest,
     chyron,
     metadata,
   };

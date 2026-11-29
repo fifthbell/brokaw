@@ -108,3 +108,11 @@ describe('parseStingers', () => {
     expect(() => parseStingers({})).toThrow('not a list');
   });
 });
+
+describe('guest camera layer', () => {
+  it('reads the slot and fit, defaulting to slot 1 filled', () => {
+    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 3, objectFit: 'contain' } })).guest).toEqual({ slotNumber: 3, objectFit: 'contain' });
+    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 9 } })).guest).toEqual({ slotNumber: 1, objectFit: 'cover' });
+    expect(resolveSceneLayers(scene('toni-logo')).guest).toBeNull();
+  });
+});

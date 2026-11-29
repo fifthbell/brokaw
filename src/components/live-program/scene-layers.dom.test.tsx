@@ -233,4 +233,32 @@ describe('LiveProgram on its own page', () => {
     await wait(400);
     expect(stingerVideo()).toBeNull();
   }, 20_000);
+
+  it('asks the public output for a guest camera scene and stays black without one', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith('/state'))
+          return Response.json({
+            activeSceneId: 5,
+            version: 1,
+            activeScene: { id: 5, layout: { componentType: 'webrtc-guest' }, chyronText: '', metadata: '{}' },
+            stagedScene: null,
+          });
+        if (url.endsWith('/events')) return new Response(new ReadableStream<Uint8Array>({}));
+        if (url.endsWith('/public-output-token')) {
+          asked.push(url);
+          return new Response(null, { status: 404 });
+        }
+        return new Response('down', { status: 500 });
+      }),
+    );
+    await render(<LiveProgram programId='fifthbell' apiBaseUrl='https://api.example/program/fifthbell' />);
+    const guest = () => container.querySelector('[data-layer="webrtc-guest"]');
+    for (let i = 0; i < 40 && !(guest() && asked.length); i += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(asked).toContain('https://api.example/webrtc/public-output-token');
+    expect((guest() as HTMLElement).style.display).toBe('none');
+  });
 });
