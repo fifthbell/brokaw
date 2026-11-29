@@ -47,6 +47,20 @@ describe('Storybook public package metadata preparation', () => {
     });
   });
 
+  it('accepts the release files the build adds to the emitted manifest, and no other addition', async () => {
+    const declared = { ...manifest, templateRendering: { staticAssets: { 'content/a.css': {} } } };
+    const emitted = (extra) => ({
+      ...manifest,
+      templateRendering: { staticAssets: { 'content/a.css': {}, [extra]: {} } },
+    });
+    for (const key of ['html/program.html', 'html/program-releases/1.2.3/index.html']) {
+      await expect(prepareStorybookMetadata(await fixture({ declaration: emitted(key), exportedManifest: declared }))).resolves.toBeUndefined();
+    }
+    for (const key of ['content/b.css', 'html/program-releases/1.2.2/index.html']) {
+      await expect(prepareStorybookMetadata(await fixture({ declaration: emitted(key), exportedManifest: declared }))).rejects.toThrow('inconsistent');
+    }
+  });
+
   it.each([
     { declaration: { ...manifest, version: 'previous-release' } },
     { version: 'different-export' },

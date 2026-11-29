@@ -7,6 +7,22 @@ export function metadataDirectory(root) {
   return join(root, '.cache/storybook-package-metadata');
 }
 
+// The build adds the live-program release files to the emitted manifest only (fifthbell/cronkite#175): the
+// export cannot list files that exist once the package is built. Every other difference is a stale build.
+function withoutReleaseAssets(manifest, exported) {
+  const assets = manifest.templateRendering?.staticAssets;
+  if (!assets) return manifest;
+  const declared = exported?.templateRendering?.staticAssets ?? {};
+  const release = (key) => key === 'html/program.html' || key.startsWith(`html/program-releases/${manifest.version}/`);
+  return {
+    ...manifest,
+    templateRendering: {
+      ...manifest.templateRendering,
+      staticAssets: Object.fromEntries(Object.entries(assets).filter(([key]) => Object.hasOwn(declared, key) || !release(key))),
+    },
+  };
+}
+
 export async function prepareStorybookMetadata(root = process.cwd()) {
   const destination = metadataDirectory(root);
   // This directory contains only these generated public metadata files. A failed
@@ -24,7 +40,7 @@ export async function prepareStorybookMetadata(root = process.cwd()) {
     manifest.package !== packageJson.name ||
     manifest.version !== packageJson.version ||
     artifact.version !== manifest.version ||
-    !isDeepStrictEqual(artifact.cronkiteManifest, manifest) ||
+    !isDeepStrictEqual(artifact.cronkiteManifest, withoutReleaseAssets(manifest, artifact.cronkiteManifest)) ||
     !artifact.outletConfig || typeof artifact.outletConfig !== 'object' || Array.isArray(artifact.outletConfig)
   ) {
     throw new Error('Built package metadata is inconsistent; run npm run build before starting Storybook.');
