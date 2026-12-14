@@ -1,21 +1,6 @@
-import Handlebars from 'handlebars';
-import qrcode from 'qrcode-generator';
+import { createInstagramImageRenderer, type InstagramImageTemplateParams } from './instagram-image-core.js';
 
-export type InstagramImageTemplateParams = {
-  imageUrl: string;
-  title: string;
-  category?: string;
-  slug?: string;
-  url?: string;
-};
-
-function buildQrCodeHtml(url: string): string {
-  const qr = qrcode(0, 'M');
-  qr.addData(url);
-  qr.make();
-  const qrSvg = qr.createSvgTag(5, 0);
-  return `<div class="qr-container"><div class="qr-code" aria-label="QR Code">${qrSvg}</div></div>`;
-}
+export type { InstagramImageTemplateParams } from './instagram-image-core.js';
 
 function isNodeRuntime(): boolean {
   return typeof process !== 'undefined' && typeof process.versions?.node === 'string';
@@ -47,25 +32,8 @@ async function loadTemplateSource(): Promise<string> {
   return module.default as string;
 }
 
-const template = Handlebars.compile(await loadTemplateSource());
-
-function resolveCategoryName(params: InstagramImageTemplateParams): string {
-  if (params.category) {
-    return params.category.toUpperCase();
-  }
-  if (params.slug) {
-    return params.slug.replace(/-/g, ' ').toUpperCase();
-  }
-  return 'LATEST STORY';
-}
+const renderer = createInstagramImageRenderer(await loadTemplateSource());
 
 export function buildInstagramImageHtml(params: InstagramImageTemplateParams): string {
-  const qrCodeHtml = params.url ? buildQrCodeHtml(params.url) : '';
-
-  return template({
-    imageUrl: params.imageUrl,
-    title: params.title,
-    categoryName: resolveCategoryName(params),
-    qrCodeHtml,
-  }).trim();
+  return renderer.render(params);
 }

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <link href="https://cdn.fifthbell.com/content/fonts/fonts.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background-color: #000;
+      position: relative;
+    }
+
+    .hero-image {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      background-color: #000;
+    }
+
+    .hero-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.9;
+    }
+
+    .card-container {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .card-container header {
+      display: flex;
+      align-items: center;
+      background-color: rgba(0, 0, 0, 0.70);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .card-container header .category-label {
+      margin-left: 32px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 32px;
+      background-color: #b21100;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+    }
+
+    .qr-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+      background-color: #ffffff;
+    }
+
+    .qr-code {
+      width: 119px;
+      height: 119px;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .qr-code svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-container main {
+      display: flex;
+      flex-direction: column;
+      background-color: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 110px;
+      padding-top: 36px;
+    }
+
+    .accent-bar {
+      width: 64px;
+      height: 6px;
+      background-color: #b21100;
+      margin-bottom: 24px;
+    }
+
+    .category-label {
+      font-family: 'Encode Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 80px;
+      line-height: 119px;
+      font-weight: 600;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .title-text {
+      font-family: 'Encode Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 68px;
+      line-height: 1.1;
+      font-weight: 700;
+      color: #ffffff;
+      text-wrap: balance;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero-image">
+    <img src="https://cdn.fifthbell.com/&lt;img&gt;.jpg" alt="Featured Image" />
+  </div>
+
+  <div class="card-container">
+    <header>
+      <div class="logo-container">
+        <div class="brand-logo" style="color: white; width: 140px; height: 119px; display: flex; align-items: center; justify-content: end;">
+          <svg width="61" height="61" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0"></path>
+            <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path>
+            <path d="M4 2C2.8 3.7 2 5.7 2 8"></path>
+            <path d="M22 8a10 10 0 0 0-2-6"></path>
+          </svg>
+        </div>
+      </div>
+        <div class="qr-container"><div class="qr-code" aria-label="QR Code"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="125px" height="125px" viewBox="0 0 125 125"  preserveAspectRatio="xMinYMin meet"><rect width="100%" height="100%" fill="white" cx="0" cy="0"/><path d="M0,0l5,0 0,5 -5,0 0,-5z M5,0l5,0 0,5 -5,0 0,-5z M10,0l5,0 0,5 -5,0 0,-5z M15,0l5,0 0,5 -5,0 0,-5z M20,0l5,0 0,5 -5,0 0,-5z M25,0l5,0 0,5 -5,0 0,-5z M30,0l5,0 0,5 -5,0 0,-5z M40,0l5,0 0,5 -5,0 0,-5z M45,0l5,0 0,5 -5,0 0,-5z M70,0l5,0 0,5 -5,0 0,-5z M80,0l5,0 0,5 -5,0 0,-5z M90,0l5,0 0,5 -5,0 0,-5z M95,0l5,0 0,5 -5,0 0,-5z M100,0l5,0 0,5 -5,0 0,-5z M105,0l5,0 0,5 -5,0 0,-5z M110,0l5,0 0,5 -5,0 0,-5z M115,0l5,0 0,5 -5,0 0,-5z M120,0l5,0 0,5 -5,0 0,-5z M0,5l5,0 0,5 -5,0 0,-5z M30,5l5,0 0,5 -5,0 0,-5z M40,5l5,0 0,5 -5,0 0,-5z M45,5l5,0 0,5 -5,0 0,-5z M50,5l5,0 0,5 -5,0 0,-5z M90,5l5,0 0,5 -5,0 0,-5z M120,5l5,0 0,5 -5,0 0,-5z M0,10l5,0 0,5 -5,0 0,-5z M10,10l5,0 0,5 -5,0 0,-5z M15,10l5,0 0,5 -5,0 0,-5z M20,10l5,0 0,5 -5,0 0,-5z M30,10l5,0 0,5 -5,0 0,-5z M40,10l5,0 0,5 -5,0 0,-5z M65,10l5,0 0,5 -5,0 0,-5z M75,10l5,0 0,5 -5,0 0,-5z M90,10l5,0 0,5 -5,0 0,-5z M100,10l5,0 0,5 -5,0 0,-5z M105,10l5,0 0,5 -5,0 0,-5z M110,10l5,0 0,5 -5,0 0,-5z M120,10l5,0 0,5 -5,0 0,-5z M0,15l5,0 0,5 -5,0 0,-5z M10,15l5,0 0,5 -5,0 0,-5z M15,15l5,0 0,5 -5,0 0,-5z M20,15l5,0 0,5 -5,0 0,-5z M30,15l5,0 0,5 -5,0 0,-5z M45,15l5,0 0,5 -5,0 0,-5z M60,15l5,0 0,5 -5,0 0,-5z M65,15l5,0 0,5 -5,0 0,-5z M75,15l5,0 0,5 -5,0 0,-5z M80,15l5,0 0,5 -5,0 0,-5z M90,15l5,0 0,5 -5,0 0,-5z M100,15l5,0 0,5 -5,0 0,-5z M105,15l5,0 0,5 -5,0 0,-5z M110,15l5,0 0,5 -5,0 0,-5z M120,15l5,0 0,5 -5,0 0,-5z M0,20l5,0 0,5 -5,0 0,-5z M10,20l5,0 0,5 -5,0 0,-5z M15,20l5,0 0,5 -5,0 0,-5z M20,20l5,0 0,5 -5,0 0,-5z M30,20l5,0 0,5 -5,0 0,-5z M40,20l5,0 0,5 -5,0 0,-5z M45,20l5,0 0,5 -5,0 0,-5z M70,20l5,0 0,5 -5,0 0,-5z M80,20l5,0 0,5 -5,0 0,-5z M90,20l5,0 0,5 -5,0 0,-5z M100,20l5,0 0,5 -5,0 0,-5z M105,20l5,0 0,5 -5,0 0,-5z M110,20l5,0 0,5 -5,0 0,-5z M120,20l5,0 0,5 -5,0 0,-5z M0,25l5,0 0,5 -5,0 0,-5z M30,25l5,0 0,5 -5,0 0,-5z M45,25l5,0 0,5 -5,0 0,-5z M60,25l5,0 0,5 -5,0 0,-5z M65,25l5,0 0,5 -5,0 0,-5z M80,25l5,0 0,5 -5,0 0,-5z M90,25l5,0 0,5 -5,0 0,-5z M120,25l5,0 0,5 -5,0 0,-5z M0,30l5,0 0,5 -5,0 0,-5z M5,30l5,0 0,5 -5,0 0,-5z M10,30l5,0 0,5 -5,0 0,-5z M15,30l5,0 0,5 -5,0 0,-5z M20,30l5,0 0,5 -5,0 0,-5z M25,30l5,0 0,5 -5,0 0,-5z M30,30l5,0 0,5 -5,0 0,-5z M40,30l5,0 0,5 -5,0 0,-5z M50,30l5,0 0,5 -5,0 0,-5z M60,30l5,0 0,5 -5,0 0,-5z M70,30l5,0 0,5 -5,0 0,-5z M80,30l5,0 0,5 -5,0 0,-5z M90,30l5,0 0,5 -5,0 0,-5z M95,30l5,0 0,5 -5,0 0,-5z M100,30l5,0 0,5 -5,0 0,-5z M105,30l5,0 0,5 -5,0 0,-5z M110,30l5,0 0,5 -5,0 0,-5z M115,30l5,0 0,5 -5,0 0,-5z M120,30l5,0 0,5 -5,0 0,-5z M55,35l5,0 0,5 -5,0 0,-5z M60,35l5,0 0,5 -5,0 0,-5z M65,35l5,0 0,5 -5,0 0,-5z M80,35l5,0 0,5 -5,0 0,-5z M0,40l5,0 0,5 -5,0 0,-5z M15,40l5,0 0,5 -5,0 0,-5z M20,40l5,0 0,5 -5,0 0,-5z M25,40l5,0 0,5 -5,0 0,-5z M30,40l5,0 0,5 -5,0 0,-5z M35,40l5,0 0,5 -5,0 0,-5z M40,40l5,0 0,5 -5,0 0,-5z M50,40l5,0 0,5 -5,0 0,-5z M60,40l5,0 0,5 -5,0 0,-5z M70,40l5,0 0,5 -5,0 0,-5z M80,40l5,0 0,5 -5,0 0,-5z M85,40l5,0 0,5 -5,0 0,-5z M100,40l5,0 0,5 -5,0 0,-5z M110,40l5,0 0,5 -5,0 0,-5z M115,40l5,0 0,5 -5,0 0,-5z M120,40l5,0 0,5 -5,0 0,-5z M0,45l5,0 0,5 -5,0 0,-5z M10,45l5,0 0,5 -5,0 0,-5z M40,45l5,0 0,5 -5,0 0,-5z M45,45l5,0 0,5 -5,0 0,-5z M65,45l5,0 0,5 -5,0 0,-5z M70,45l5,0 0,5 -5,0 0,-5z M75,45l5,0 0,5 -5,0 0,-5z M95,45l5,0 0,5 -5,0 0,-5z M100,45l5,0 0,5 -5,0 0,-5z M105,45l5,0 0,5 -5,0 0,-5z M110,45l5,0 0,5 -5,0 0,-5z M115,45l5,0 0,5 -5,0 0,-5z M0,50l5,0 0,5 -5,0 0,-5z M10,50l5,0 0,5 -5,0 0,-5z M15,50l5,0 0,5 -5,0 0,-5z M25,50l5,0 0,5 -5,0 0,-5z M30,50l5,0 0,5 -5,0 0,-5z M35,50l5,0 0,5 -5,0 0,-5z M45,50l5,0 0,5 -5,0 0,-5z M50,50l5,0 0,5 -5,0 0,-5z M60,50l5,0 0,5 -5,0 0,-5z M65,50l5,0 0,5 -5,0 0,-5z M75,50l5,0 0,5 -5,0 0,-5z M80,50l5,0 0,5 -5,0 0,-5z M85,50l5,0 0,5 -5,0 0,-5z M105,50l5,0 0,5 -5,0 0,-5z M120,50l5,0 0,5 -5,0 0,-5z M0,55l5,0 0,5 -5,0 0,-5z M10,55l5,0 0,5 -5,0 0,-5z M15,55l5,0 0,5 -5,0 0,-5z M25,55l5,0 0,5 -5,0 0,-5z M35,55l5,0 0,5 -5,0 0,-5z M40,55l5,0 0,5 -5,0 0,-5z M60,55l5,0 0,5 -5,0 0,-5z M70,55l5,0 0,5 -5,0 0,-5z M90,55l5,0 0,5 -5,0 0,-5z M95,55l5,0 0,5 -5,0 0,-5z M105,55l5,0 0,5 -5,0 0,-5z M110,55l5,0 0,5 -5,0 0,-5z M115,55l5,0 0,5 -5,0 0,-5z M120,55l5,0 0,5 -5,0 0,-5z M5,60l5,0 0,5 -5,0 0,-5z M15,60l5,0 0,5 -5,0 0,-5z M30,60l5,0 0,5 -5,0 0,-5z M45,60l5,0 0,5 -5,0 0,-5z M50,60l5,0 0,5 -5,0 0,-5z M55,60l5,0 0,5 -5,0 0,-5z M60,60l5,0 0,5 -5,0 0,-5z M75,60l5,0 0,5 -5,0 0,-5z M80,60l5,0 0,5 -5,0 0,-5z M90,60l5,0 0,5 -5,0 0,-5z M95,60l5,0 0,5 -5,0 0,-5z M120,60l5,0 0,5 -5,0 0,-5z M0,65l5,0 0,5 -5,0 0,-5z M10,65l5,0 0,5 -5,0 0,-5z M15,65l5,0 0,5 -5,0 0,-5z M25,65l5,0 0,5 -5,0 0,-5z M35,65l5,0 0,5 -5,0 0,-5z M45,65l5,0 0,5 -5,0 0,-5z M70,65l5,0 0,5 -5,0 0,-5z M75,65l5,0 0,5 -5,0 0,-5z M80,65l5,0 0,5 -5,0 0,-5z M100,65l5,0 0,5 -5,0 0,-5z M115,65l5,0 0,5 -5,0 0,-5z M0,70l5,0 0,5 -5,0 0,-5z M5,70l5,0 0,5 -5,0 0,-5z M20,70l5,0 0,5 -5,0 0,-5z M30,70l5,0 0,5 -5,0 0,-5z M35,70l5,0 0,5 -5,0 0,-5z M40,70l5,0 0,5 -5,0 0,-5z M45,70l5,0 0,5 -5,0 0,-5z M55,70l5,0 0,5 -5,0 0,-5z M60,70l5,0 0,5 -5,0 0,-5z M65,70l5,0 0,5 -5,0 0,-5z M70,70l5,0 0,5 -5,0 0,-5z M75,70l5,0 0,5 -5,0 0,-5z M80,70l5,0 0,5 -5,0 0,-5z M85,70l5,0 0,5 -5,0 0,-5z M90,70l5,0 0,5 -5,0 0,-5z M100,70l5,0 0,5 -5,0 0,-5z M105,70l5,0 0,5 -5,0 0,-5z M110,70l5,0 0,5 -5,0 0,-5z M115,70l5,0 0,5 -5,0 0,-5z M120,70l5,0 0,5 -5,0 0,-5z M0,75l5,0 0,5 -5,0 0,-5z M55,75l5,0 0,5 -5,0 0,-5z M75,75l5,0 0,5 -5,0 0,-5z M80,75l5,0 0,5 -5,0 0,-5z M95,75l5,0 0,5 -5,0 0,-5z M105,75l5,0 0,5 -5,0 0,-5z M110,75l5,0 0,5 -5,0 0,-5z M120,75l5,0 0,5 -5,0 0,-5z M0,80l5,0 0,5 -5,0 0,-5z M10,80l5,0 0,5 -5,0 0,-5z M15,80l5,0 0,5 -5,0 0,-5z M20,80l5,0 0,5 -5,0 0,-5z M25,80l5,0 0,5 -5,0 0,-5z M30,80l5,0 0,5 -5,0 0,-5z M35,80l5,0 0,5 -5,0 0,-5z M40,80l5,0 0,5 -5,0 0,-5z M50,80l5,0 0,5 -5,0 0,-5z M65,80l5,0 0,5 -5,0 0,-5z M70,80l5,0 0,5 -5,0 0,-5z M75,80l5,0 0,5 -5,0 0,-5z M80,80l5,0 0,5 -5,0 0,-5z M85,80l5,0 0,5 -5,0 0,-5z M90,80l5,0 0,5 -5,0 0,-5z M95,80l5,0 0,5 -5,0 0,-5z M100,80l5,0 0,5 -5,0 0,-5z M110,80l5,0 0,5 -5,0 0,-5z M115,80l5,0 0,5 -5,0 0,-5z M40,85l5,0 0,5 -5,0 0,-5z M45,85l5,0 0,5 -5,0 0,-5z M55,85l5,0 0,5 -5,0 0,-5z M60,85l5,0 0,5 -5,0 0,-5z M65,85l5,0 0,5 -5,0 0,-5z M80,85l5,0 0,5 -5,0 0,-5z M100,85l5,0 0,5 -5,0 0,-5z M110,85l5,0 0,5 -5,0 0,-5z M115,85l5,0 0,5 -5,0 0,-5z M0,90l5,0 0,5 -5,0 0,-5z M5,90l5,0 0,5 -5,0 0,-5z M10,90l5,0 0,5 -5,0 0,-5z M15,90l5,0 0,5 -5,0 0,-5z M20,90l5,0 0,5 -5,0 0,-5z M25,90l5,0 0,5 -5,0 0,-5z M30,90l5,0 0,5 -5,0 0,-5z M40,90l5,0 0,5 -5,0 0,-5z M45,90l5,0 0,5 -5,0 0,-5z M50,90l5,0 0,5 -5,0 0,-5z M55,90l5,0 0,5 -5,0 0,-5z M80,90l5,0 0,5 -5,0 0,-5z M90,90l5,0 0,5 -5,0 0,-5z M100,90l5,0 0,5 -5,0 0,-5z M120,90l5,0 0,5 -5,0 0,-5z M0,95l5,0 0,5 -5,0 0,-5z M30,95l5,0 0,5 -5,0 0,-5z M40,95l5,0 0,5 -5,0 0,-5z M45,95l5,0 0,5 -5,0 0,-5z M50,95l5,0 0,5 -5,0 0,-5z M60,95l5,0 0,5 -5,0 0,-5z M65,95l5,0 0,5 -5,0 0,-5z M75,95l5,0 0,5 -5,0 0,-5z M80,95l5,0 0,5 -5,0 0,-5z M100,95l5,0 0,5 -5,0 0,-5z M115,95l5,0 0,5 -5,0 0,-5z M0,100l5,0 0,5 -5,0 0,-5z M10,100l5,0 0,5 -5,0 0,-5z M15,100l5,0 0,5 -5,0 0,-5z M20,100l5,0 0,5 -5,0 0,-5z M30,100l5,0 0,5 -5,0 0,-5z M40,100l5,0 0,5 -5,0 0,-5z M45,100l5,0 0,5 -5,0 0,-5z M50,100l5,0 0,5 -5,0 0,-5z M60,100l5,0 0,5 -5,0 0,-5z M70,100l5,0 0,5 -5,0 0,-5z M75,100l5,0 0,5 -5,0 0,-5z M80,100l5,0 0,5 -5,0 0,-5z M85,100l5,0 0,5 -5,0 0,-5z M90,100l5,0 0,5 -5,0 0,-5z M95,100l5,0 0,5 -5,0 0,-5z M100,100l5,0 0,5 -5,0 0,-5z M115,100l5,0 0,5 -5,0 0,-5z M120,100l5,0 0,5 -5,0 0,-5z M0,105l5,0 0,5 -5,0 0,-5z M10,105l5,0 0,5 -5,0 0,-5z M15,105l5,0 0,5 -5,0 0,-5z M20,105l5,0 0,5 -5,0 0,-5z M30,105l5,0 0,5 -5,0 0,-5z M40,105l5,0 0,5 -5,0 0,-5z M65,105l5,0 0,5 -5,0 0,-5z M80,105l5,0 0,5 -5,0 0,-5z M85,105l5,0 0,5 -5,0 0,-5z M90,105l5,0 0,5 -5,0 0,-5z M115,105l5,0 0,5 -5,0 0,-5z M120,105l5,0 0,5 -5,0 0,-5z M0,110l5,0 0,5 -5,0 0,-5z M10,110l5,0 0,5 -5,0 0,-5z M15,110l5,0 0,5 -5,0 0,-5z M20,110l5,0 0,5 -5,0 0,-5z M30,110l5,0 0,5 -5,0 0,-5z M60,110l5,0 0,5 -5,0 0,-5z M70,110l5,0 0,5 -5,0 0,-5z M75,110l5,0 0,5 -5,0 0,-5z M80,110l5,0 0,5 -5,0 0,-5z M100,110l5,0 0,5 -5,0 0,-5z M105,110l5,0 0,5 -5,0 0,-5z M110,110l5,0 0,5 -5,0 0,-5z M115,110l5,0 0,5 -5,0 0,-5z M120,110l5,0 0,5 -5,0 0,-5z M0,115l5,0 0,5 -5,0 0,-5z M30,115l5,0 0,5 -5,0 0,-5z M45,115l5,0 0,5 -5,0 0,-5z M90,115l5,0 0,5 -5,0 0,-5z M95,115l5,0 0,5 -5,0 0,-5z M100,115l5,0 0,5 -5,0 0,-5z M110,115l5,0 0,5 -5,0 0,-5z M115,115l5,0 0,5 -5,0 0,-5z M120,115l5,0 0,5 -5,0 0,-5z M0,120l5,0 0,5 -5,0 0,-5z M5,120l5,0 0,5 -5,0 0,-5z M10,120l5,0 0,5 -5,0 0,-5z M15,120l5,0 0,5 -5,0 0,-5z M20,120l5,0 0,5 -5,0 0,-5z M25,120l5,0 0,5 -5,0 0,-5z M30,120l5,0 0,5 -5,0 0,-5z M40,120l5,0 0,5 -5,0 0,-5z M50,120l5,0 0,5 -5,0 0,-5z M60,120l5,0 0,5 -5,0 0,-5z M65,120l5,0 0,5 -5,0 0,-5z M70,120l5,0 0,5 -5,0 0,-5z M80,120l5,0 0,5 -5,0 0,-5z M85,120l5,0 0,5 -5,0 0,-5z M90,120l5,0 0,5 -5,0 0,-5z M105,120l5,0 0,5 -5,0 0,-5z M120,120l5,0 0,5 -5,0 0,-5z " stroke="transparent" fill="black"/></svg></div></div>
+      <div class="category-label">LATEST NEWS</div>
+    </header>
+    <main>
+      <div class="accent-bar"></div>
+      <h1 class="title-text">A &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;</h1>
+    </main>
+  </div>
+
+  <script>
+    window.onload = () => {
+      if (document.fonts) {
+        document.fonts.ready.then(() => {
+          setTimeout(() => { document.body.setAttribute('data-ready', '1'); }, 300);
+        });
+      } else {
+        setTimeout(() => { document.body.setAttribute('data-ready', '1'); }, 1000);
+      }
+    };
+  </script>
+</body>
+</html>
