@@ -52,6 +52,8 @@ When enabled, the shared standard and 404 shells collect only performance and fi
 - `@fifthbell/brokaw/schemas/feed-input.schema.json` -> Atom feed input: the latest released stories of one language (fifthbell/cronkite#157)
 - `@fifthbell/brokaw/schemas/live-program-release-input.schema.json` -> generic live-program release input
 - `@fifthbell/brokaw/partial-deps.json` -> partial-to-layout dependency map
+- `@fifthbell/brokaw/program-widgets` -> generic program-output widgets (Ticker, ChyronHolder, BroadcastHeader, ClockWidget, QRCodeWidget, LiveIndicator, LogoWidget, Slideshow, StreamWall, WebrtcGuestSource, Scoreboard, CornerBug, SceneTransitionOverlay, FadeToBlack, FullScreen, LowerThird, SceneNotice, BroadcastLayout), moved from `@gaulatti/bleecker` 0.1.66 with the same names and props
+- `@fifthbell/brokaw/program-widgets/program-widgets.css` -> their styles; every class and keyframe is prefixed `brokaw-`
 
 The root module also exports `cronkiteManifest`, `outletConfig`, `version`,
 `render`, `fontFiles`, `buildInstagramImageHtml`, and
