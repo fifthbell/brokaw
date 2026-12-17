@@ -2,6 +2,7 @@ import { ConnectionState, Room, RoomEvent, Track, type RemoteParticipant, type R
 import { useEffect, useRef, useState } from 'react';
 import { useHeldFrame } from './utils/held-frame.js';
 import { usePannedAudio } from './utils/panned-audio.js';
+import type { ProgramAudioAttachment, ProgramAudioOutputPort } from './audio-output-port.js';
 
 export interface WebrtcCredentials {
   serverUrl: string;
@@ -30,6 +31,8 @@ export interface WebrtcGuestSourceProps {
   pan?: unknown;
   showStatus?: unknown;
   suppressAudio?: boolean;
+  /** Optional host-owned output for the received program audio. */
+  audioOutputPort?: ProgramAudioOutputPort | null;
 }
 
 /**
@@ -48,19 +51,25 @@ export function WebrtcGuestSource({
   showStatus = true,
   suppressAudio = false,
   participantIdentity,
+  audioOutputPort,
 }: WebrtcGuestSourceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [connectionState, setConnectionState] = useState(ConnectionState.Disconnected);
   const [hasGuest, setHasGuest] = useState(false);
   const [audioTrack, setAudioTrack] = useState<MediaStreamTrack | null>(null);
+  const [portAttached, setPortAttached] = useState(false);
+  const attachmentRef = useRef<ProgramAudioAttachment | null>(null);
+  const audioMediaTrackRef = useRef<MediaStreamTrack | null>(null);
   const { canvasRef, held, hold, release, forget } = useHeldFrame(videoRef);
   const normalizedSlot = typeof slotNumber === 'number' && slotNumber >= 1 && slotNumber <= 6 ? slotNumber : 1;
   const gain = typeof channelGain === 'number' && Number.isFinite(channelGain) ? Math.max(0, Math.min(1, channelGain)) : 1;
 
   const position = typeof pan === 'number' && pan >= -1 && pan <= 1 ? pan : 0;
+  const outputConfigRef = useRef({ audioOutputPort, suppressAudio, gain, position, mono: !participantIdentity });
+  outputConfigRef.current = { audioOutputPort, suppressAudio, gain, position, mono: !participantIdentity };
   // A guest is one voice; a source shown by identity may carry stereo, which is kept.
-  const panned = usePannedAudio(suppressAudio ? null : audioTrack, position, gain, !participantIdentity);
+  const panned = usePannedAudio(suppressAudio || portAttached ? null : audioTrack, position, gain, !participantIdentity);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,9 +100,22 @@ export function WebrtcGuestSource({
         if (!_publication?.isMuted) release();
       }
       if (track.kind === Track.Kind.Audio && audioRef.current) {
+        const mediaTrack = track.mediaStreamTrack ?? null;
+        // Participant refreshes replay existing publications. Keep the host attachment
+        // intact unless the underlying received MediaStreamTrack actually changed.
+        if (mediaTrack && audioMediaTrackRef.current === mediaTrack) return;
         // Attached even when Web Audio plays it: the element is what keeps the track flowing.
         track.attach(audioRef.current);
-        setAudioTrack(track.mediaStreamTrack ?? null);
+        attachmentRef.current?.detach();
+        attachmentRef.current = null;
+        const output = outputConfigRef.current;
+        const attachment = !output.suppressAudio && output.audioOutputPort && mediaTrack
+          ? output.audioOutputPort.attachTrack('program', mediaTrack, { gain: output.gain, pan: output.position, mono: output.mono })
+          : null;
+        attachmentRef.current = attachment;
+        audioMediaTrackRef.current = mediaTrack;
+        setPortAttached(Boolean(attachment));
+        setAudioTrack(mediaTrack);
       }
     };
     const refresh = () => {
@@ -119,7 +141,17 @@ export function WebrtcGuestSource({
     room.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
       if (isTarget(participant)) {
         if (track.kind === Track.Kind.Video) lost();
-        else setAudioTrack(null);
+        else {
+          // A replacement can arrive before LiveKit reports the old track gone.
+          // Only clear the program output when this unsubscribe is for its active track.
+          if (track.mediaStreamTrack === audioMediaTrackRef.current) {
+            attachmentRef.current?.detach();
+            attachmentRef.current = null;
+            audioMediaTrackRef.current = null;
+            setPortAttached(false);
+            setAudioTrack(null);
+          }
+        }
         track.detach();
         refresh();
       }
@@ -140,6 +172,10 @@ export function WebrtcGuestSource({
     return () => {
       cancelled = true;
       room.disconnect();
+      attachmentRef.current?.detach();
+      attachmentRef.current = null;
+      audioMediaTrackRef.current = null;
+      setPortAttached(false);
       // The element is reused for the next source, which must not show, or hold, this one's picture.
       video.srcObject = null;
       setAudioTrack(null);
@@ -148,11 +184,30 @@ export function WebrtcGuestSource({
   }, [getCredentials, normalizedSlot, participantIdentity, hold, release, forget]);
 
   useEffect(() => {
+    if (attachmentRef.current) {
+      attachmentRef.current.setGain(gain);
+      attachmentRef.current.setPan(position);
+    }
+  }, [gain, position]);
+
+  useEffect(() => {
+    attachmentRef.current?.detach();
+    attachmentRef.current = null;
+    if (!suppressAudio && audioTrack && audioOutputPort) {
+      const attachment = audioOutputPort.attachTrack('program', audioTrack, { gain, pan: position, mono: !participantIdentity });
+      attachmentRef.current = attachment;
+      setPortAttached(Boolean(attachment));
+    } else {
+      setPortAttached(false);
+    }
+  }, [audioOutputPort, suppressAudio]);
+
+  useEffect(() => {
     // The audio element is always rendered while this effect runs, so it is read directly.
     const audio = audioRef.current as HTMLAudioElement;
     audio.volume = suppressAudio ? 0 : gain;
-    audio.muted = suppressAudio || panned || gain <= 0.0001;
-  }, [gain, suppressAudio, panned]);
+    audio.muted = suppressAudio || portAttached || panned || gain <= 0.0001;
+  }, [gain, suppressAudio, panned, portAttached]);
 
   return (
     <div className='absolute inset-0 overflow-hidden bg-black' data-video-held={held || undefined}>
@@ -163,7 +218,7 @@ export function WebrtcGuestSource({
         className='absolute inset-0 h-full w-full'
         style={{ display: held ? 'block' : 'none', objectFit: objectFit === 'contain' ? 'contain' : 'cover' }}
       />
-      <audio ref={audioRef} autoPlay playsInline muted={suppressAudio || panned || gain <= 0.0001} />
+      <audio ref={audioRef} autoPlay playsInline muted={suppressAudio || portAttached || panned || gain <= 0.0001} />
       {showStatus !== false && !held && (connectionState !== ConnectionState.Connected || !hasGuest) ? (
         <div className='absolute inset-0 flex items-center justify-center bg-zinc-950 text-center text-white'>
           <div>

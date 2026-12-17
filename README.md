@@ -60,6 +60,15 @@ The root module also exports `cronkiteManifest`, `outletConfig`, `version`,
 `liveProgramReleaseFiles`. See [docs/cronkite-compatibility.md](docs/cronkite-compatibility.md)
 for ownership, validation, system-page, asset, and release-ordering details.
 
+`@fifthbell/brokaw/program-widgets` also exports the optional program audio output
+contract: `PROGRAM_AUDIO_OUTPUT_PORT` (value `1`), `ProgramAudioOutputPort`, and
+`ProgramAudioAttachment`. Pass an `audioOutputPort` to `WebrtcGuestSource` to route
+the received guest audio track to the host's `program` channel. The host may return
+`null` when it cannot attach; in that case the widget keeps its existing element
+playback and panning behavior. The port receives gain and pan updates and is detached
+when the track or source ends. `suppressAudio` prevents port attachment. Video audio
+is not sent through this contract.
+
 A document may carry an optional `capturedSelection`. When it does, every runtime
 reader on the page (weather, menu navigation and previews, search, Mediathek)
 reads that captured generation instead of its current source. Without one, the
