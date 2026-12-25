@@ -19,22 +19,50 @@ export interface EarthquakeData {
   detailedPlace?: string;
 }
 
+interface ApiPlaceFields {
+  place?: string;
+  localPlace?: string;
+}
+
 interface ApiDatapoint {
   source: string;
-  additionalData?: {
-    place?: string;
-    localPlace?: string;
-  };
+  /** The feed's snake_case key. */
+  additional_data?: ApiPlaceFields;
+  /** Camel-case fallback, read when `additional_data` is absent. */
+  additionalData?: ApiPlaceFields;
 }
 
 interface ApiEarthquake {
   id: number;
+  /** The feed's merged place name, e.g. "2 km S of Yamato, Japan". */
+  place?: string;
   magnitude: number;
   depth: number;
   timestamp: string;
   latitude: number;
   longitude: number;
   datapoints: ApiDatapoint[];
+}
+
+/** The first non-empty trimmed `key` across the datapoints, in array order. */
+function firstDatapointPlace(quake: ApiEarthquake, key: keyof ApiPlaceFields): string {
+  for (const datapoint of quake.datapoints) {
+    const value = (datapoint.additional_data ?? datapoint.additionalData)?.[key]?.trim();
+    if (value) {
+      return value;
+    }
+  }
+  return '';
+}
+
+/**
+ * The quake's name: the top-level `place`, then the first datapoint `place`,
+ * then the first datapoint `localPlace`. Empty when the feed has none.
+ */
+function resolveDetailedPlace(quake: ApiEarthquake): string {
+  return quake.place?.trim()
+    || firstDatapointPlace(quake, 'place')
+    || firstDatapointPlace(quake, 'localPlace');
 }
 
 function formatTimeAgo(timestamp: number, language: SupportedLanguage = 'en'): string {
@@ -78,17 +106,8 @@ export async function fetchEarthquakes(language: SupportedLanguage = 'en'): Prom
 
     return lastGoodEarthquakes.keep(language, recentQuakes.map((quake) => {
       const timestamp = new Date(quake.timestamp).getTime();
-      let detailedPlace = '';
-      const sources: string[] = [];
-
-      quake.datapoints.forEach((datapoint) => {
-        sources.push(datapoint.source);
-        if (datapoint.additionalData?.place && !detailedPlace) {
-          detailedPlace = datapoint.additionalData.place;
-        } else if (datapoint.additionalData?.localPlace && !detailedPlace) {
-          detailedPlace = datapoint.additionalData.localPlace;
-        }
-      });
+      const detailedPlace = resolveDetailedPlace(quake);
+      const sources = quake.datapoints.map((datapoint) => datapoint.source);
 
       return {
         id: quake.id,

@@ -135,13 +135,14 @@ describe('segments suite', () => {
       const mockApiQuakes = [
         {
           id: 1,
+          place: '  Southern California  ', // top-level place wins and is trimmed
           magnitude: 6.8,
           depth: 12.4,
           timestamp: new Date(now - 30 * 60 * 1000).toISOString(), // 30 mins ago
           latitude: 35.12,
           longitude: -120.45,
           datapoints: [
-            { source: 'USGS', additionalData: { place: 'Southern California' } },
+            { source: 'USGS', additional_data: { place: 'Ridgecrest, CA' } },
           ],
         },
         {
@@ -152,7 +153,21 @@ describe('segments suite', () => {
           latitude: 40.5,
           longitude: 14.2,
           datapoints: [
-            { source: 'INGV', additionalData: { localPlace: 'Napoli, Italy' } },
+            { source: 'INGV', additional_data: { localPlace: 'Napoli, Italy' } },
+          ],
+        },
+        {
+          // Real shape of the 2026-12-24 Yamato quake (issue fifthbell/brokaw#56): ids, depth and time are placeholders.
+          id: 9,
+          place: '2 km S of Yamato, Japan',
+          magnitude: 4.6,
+          depth: 10.0,
+          timestamp: new Date(now - 20 * 60 * 1000).toISOString(), // 20 mins ago
+          latitude: 35.4,
+          longitude: 139.5,
+          datapoints: [
+            { source: 'USGS', additional_data: { localPlace: 'Eastern Kanagawa Prefecture' } },
+            { source: 'EMSC', additional_data: { localPlace: 'Eastern Kanagawa Prefecture' } },
           ],
         },
         {
@@ -217,6 +232,7 @@ describe('segments suite', () => {
       expect(quakes.find((q) => q.id === 1)?.location).toBe('Southern California');
       expect(quakes.find((q) => q.id === 2)?.location).toBe('Napoli, Italy');
       expect(quakes.find((q) => q.id === 5)?.location).toBe('50.12°, 10.34°');
+      expect(quakes.find((q) => q.id === 9)?.location).toBe('2 km S of Yamato, Japan');
 
       // Test formatTimeAgo with multiple days ago by shifting Date.now after filtering
       let count = 0;
@@ -243,6 +259,71 @@ describe('segments suite', () => {
       expect(await fetchEarthquakes('en')).toEqual([]);
       laterSpy.mockRestore();
       errSpy.mockRestore();
+    });
+
+    describe('place resolution (fifthbell/brokaw#56)', () => {
+      // Returns the location fetchEarthquakes gives a single quake built from the given feed fields.
+      async function locationOf(quake: Record<string, unknown>): Promise<string> {
+        const timestamp = new Date(Date.now() - 60 * 1000).toISOString();
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([
+          { id: 100, magnitude: 5.0, depth: 10, timestamp, latitude: 35.4, longitude: 139.5, ...quake },
+        ]), { status: 200 }));
+        const [result] = await fetchEarthquakes('en');
+        return result.location;
+      }
+
+      it('shows the top-level place even when datapoints carry other names', async () => {
+        const location = await locationOf({
+          place: '  2 km S of Yamato, Japan ',
+          datapoints: [
+            { source: 'USGS', additional_data: { place: 'Other Place', localPlace: 'Other Local' } },
+          ],
+        });
+        expect(location).toBe('2 km S of Yamato, Japan');
+      });
+
+      it('falls back to the first datapoint additional_data.place when there is no top-level place', async () => {
+        const location = await locationOf({
+          datapoints: [
+            { source: 'USGS', additional_data: { place: '  Kyoto, Japan ' } },
+            { source: 'EMSC', additional_data: { place: 'Second Place', localPlace: 'Second Local' } },
+          ],
+        });
+        expect(location).toBe('Kyoto, Japan');
+      });
+
+      it('falls back to localPlace only after every datapoint place is empty', async () => {
+        const location = await locationOf({
+          datapoints: [
+            { source: 'USGS', additional_data: { localPlace: 'Eastern Kanagawa Prefecture' } },
+            { source: 'EMSC', additional_data: { place: 'Second Place' } },
+          ],
+        });
+        expect(location).toBe('Second Place');
+
+        const localOnly = await locationOf({
+          datapoints: [{ source: 'USGS', additional_data: { localPlace: 'Eastern Kanagawa Prefecture' } }],
+        });
+        expect(localOnly).toBe('Eastern Kanagawa Prefecture');
+      });
+
+      it('falls back to coordinates when no place name is non-empty', async () => {
+        const location = await locationOf({
+          place: '   ',
+          datapoints: [
+            { source: 'USGS', additional_data: { place: '  ', localPlace: '' } },
+            { source: 'EMSC' },
+          ],
+        });
+        expect(location).toBe('35.40°, 139.50°');
+      });
+
+      it('resolves a camelCase additionalData payload', async () => {
+        const location = await locationOf({
+          datapoints: [{ source: 'USGS', additionalData: { place: 'Camel Place' } }],
+        });
+        expect(location).toBe('Camel Place');
+      });
     });
 
     it('renders earthquake segment slide and prefetch', async () => {
