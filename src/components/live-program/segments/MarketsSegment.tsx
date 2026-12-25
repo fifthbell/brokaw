@@ -159,7 +159,10 @@ export function createMarketsSegment(marketData: MarketData[], onDataUpdate?: (d
   return {
     id: 'markets',
     label: t('segment.markets', language),
-    itemCount: 1,
+    // An empty feed (markets closed) has nothing to air, so the playlist skips the segment (fifthbell/brokaw#55).
+    get itemCount() {
+      return marketData.length > 0 ? 1 : 0;
+    },
     durationMsPerItem: 10000,
     render: (itemIndex: number, progress: number) => (
       <MarketSlide key={`market-${itemIndex}`} progress={progress} marketData={marketData} language={language} />
