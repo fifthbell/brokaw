@@ -23,6 +23,7 @@ import { resolveSceneLayers } from './scene-layers.js';
 import { fetchStingers, STINGER_TAIL_MS, STINGER_TRANSITION, type Stinger } from './stingers.js';
 import { VideoLayerView } from './components/VideoLayerView.js';
 import { GuestCameraLayer } from './components/GuestCameraLayer.js';
+import { WebrtcGuestsTogether } from '../../program-widgets/webrtc-guests-together.js';
 import { FifthBellChyron } from '../toni/toni-chyron.js';
 import { ToniLogo } from '../toni/toni-logo.js';
 import { clearCachesAndReload } from './program-reload.js';
@@ -770,12 +771,19 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
       )}
 
       {layers?.guest ? (
-        <GuestCameraLayer
-          apiOrigin={programEndpoint.replace(/\/program\/[^/]+$/, '')}
-          programId={normalizedProgramId}
-          layer={layers.guest}
-          gain={outputGain}
-        />
+        <div className='absolute inset-0' data-layer='webrtc-guests'>
+          <WebrtcGuestsTogether
+            slots={layers.guest.slotNumbers}
+            renderGuest={(slotNumber) => (
+              <GuestCameraLayer
+                apiOrigin={programEndpoint.replace(/\/program\/[^/]+$/, '')}
+                programId={normalizedProgramId}
+                layer={{ ...layers.guest!, slotNumber }}
+                gain={outputGain}
+              />
+            )}
+          />
+        </div>
       ) : null}
       {layers?.chyron ? (
         <FifthBellChyron

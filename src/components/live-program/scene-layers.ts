@@ -17,7 +17,10 @@ export interface VideoLayer {
 }
 
 export interface GuestLayer {
+  /** The first guest shown: the only one unless `slotNumbers` lists several. */
   slotNumber: number;
+  /** Every guest the scene shows together, in the order they share the picture (one to six). */
+  slotNumbers: number[];
   objectFit: 'cover' | 'contain';
 }
 
@@ -75,9 +78,15 @@ export function resolveSceneLayers(scene: Scene | null, chyronOverride?: string,
 
   const guestProps = toRecord(stored['webrtc-guest']);
   const slot = guestProps.slotNumber;
+  // Alcántara reads the same props the same way (sceneGuestSlots): the list when it has one, else the single slot.
+  const together = Array.isArray(guestProps.slotNumbers)
+    ? guestProps.slotNumbers.filter((n, i, all): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 6 && all.indexOf(n) === i)
+    : [];
+  const guestSlots = together.length ? together : [typeof slot === 'number' && slot >= 1 && slot <= 6 ? slot : 1];
   const guest: GuestLayer | null = components.includes('webrtc-guest')
     ? {
-        slotNumber: typeof slot === 'number' && slot >= 1 && slot <= 6 ? slot : 1,
+        slotNumber: guestSlots[0],
+        slotNumbers: guestSlots,
         objectFit: guestProps.objectFit === 'contain' ? 'contain' : 'cover',
       }
     : null;

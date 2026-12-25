@@ -11,6 +11,7 @@ export * from './logo-widget.js';
 export * from './slideshow.js';
 export * from './stream-wall.js';
 export * from './webrtc-guest-source.js';
+export * from './webrtc-guests-together.js';
 export * from './audio-output-port.js';
 export * from './scoreboard.js';
 export * from './corner-bug.js';

@@ -111,8 +111,9 @@ describe('parseStingers', () => {
 
 describe('guest camera layer', () => {
   it('reads the slot and fit, defaulting to slot 1 filled', () => {
-    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 3, objectFit: 'contain' } })).guest).toEqual({ slotNumber: 3, objectFit: 'contain' });
-    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 9 } })).guest).toEqual({ slotNumber: 1, objectFit: 'cover' });
+    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 3, objectFit: 'contain' } })).guest).toEqual({ slotNumber: 3, slotNumbers: [3], objectFit: 'contain' });
+    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 9 } })).guest).toEqual({ slotNumber: 1, slotNumbers: [1], objectFit: 'cover' });
+    expect(resolveSceneLayers(scene('webrtc-guest', { 'webrtc-guest': { slotNumber: 2, slotNumbers: [4, 2, 4, 9, 1] } })).guest).toEqual({ slotNumber: 4, slotNumbers: [4, 2, 1], objectFit: 'cover' });
     expect(resolveSceneLayers(scene('toni-logo')).guest).toBeNull();
   });
 });

@@ -33,7 +33,7 @@ export function GuestCameraLayer({
 }: {
   apiOrigin: string;
   programId: string;
-  layer: GuestLayer;
+  layer: Pick<GuestLayer, 'slotNumber' | 'objectFit'>;
   gain: number;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
