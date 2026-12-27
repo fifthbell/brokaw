@@ -23,6 +23,7 @@ import { resolveSceneLayers } from './scene-layers.js';
 import { fetchStingers, STINGER_TAIL_MS, STINGER_TRANSITION, type Stinger } from './stingers.js';
 import { VideoLayerView } from './components/VideoLayerView.js';
 import { GuestCameraLayer } from './components/GuestCameraLayer.js';
+import { RadioStream } from './components/RadioStream.js';
 import { WebrtcGuestsTogether } from '../../program-widgets/webrtc-guests-together.js';
 import { FifthBellChyron } from '../toni/toni-chyron.js';
 import { ToniLogo } from '../toni/toni-logo.js';
@@ -43,6 +44,7 @@ import {
 } from './segments/index.js';
 
 import {
+  clampNumber,
   normalizeCityKey,
   toRecord,
   resolveFifthBellLayerAvailability,
@@ -69,6 +71,9 @@ export interface LiveProgramProps {
    */
   assetBaseUrl?: string;
 }
+
+/** The radio's share of its level while the pipes cue sounds over it. */
+const RADIO_DUCKED_GAIN = 0.2;
 
 /** Applies a host's output gain to an audio element: volume clamped to 0...1, muted at silence. */
 export function applyMasterGain(audio: Pick<HTMLAudioElement, 'volume' | 'muted'>, masterGain: number): void {
@@ -110,6 +115,9 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
   const sceneInstantPlayTimersRef = useRef(new Set<number>());
   const mixerSettingsRef = useRef<Record<string, unknown>>({});
   const songAudioRef = useRef<HTMLAudioElement | null>(null);
+  // The mixer's Stream channel, which drives the radio stream.
+  const [streamGain, setStreamGain] = useState(1);
+  const [pipesPlaying, setPipesPlaying] = useState(false);
 
   const controlledBySceneRenderer = sceneMetadata !== undefined;
   const [chyronOverride, setChyronOverride] = useState<{ sceneId: number; text: string } | null>(null);
@@ -467,6 +475,8 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
       } else if (data.type === 'audio_bus_update' && data.settings) {
         const settings = data.settings;
         mixerSettingsRef.current = settings.mixerSettings || {};
+        const { streamMasterVolume, streamMuted } = mixerSettingsRef.current;
+        setStreamGain(streamMuted === true ? 0 : clampNumber(streamMasterVolume, 1, 0, 1));
         // Update scene instant volume
         const current = activeInstantAudioRef.current;
         if (current) {
@@ -827,6 +837,19 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         </div>
       )}
 
+      {layerAvailability.content && config.radioStreamUrl ? (
+        <RadioStream
+          url={config.radioStreamUrl}
+          gain={config.radioStreamVolume * streamGain * outputGain * (pipesPlaying ? RADIO_DUCKED_GAIN : 1)}
+          name={config.radioStreamName}
+          origin={config.radioStreamOrigin}
+          language={currentLanguage}
+          showCard={!showLogoSlide && !layers?.chyron}
+          // Under the slides' progress bar (96 px up), or above it when the marquee takes the bottom.
+          cardBottomPx={isMarqueeVisible ? Math.max(112, config.marqueeHeightPx + 16) : 18}
+        />
+      ) : null}
+
       {(layers?.clock ?? true) && (config.showWorldClocks || config.showBellIcon) && (
         <div className='absolute top-16 right-24 z-50 flex items-start gap-6'>
           {config.showWorldClocks && (
@@ -865,7 +888,13 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
     <FifthBellAssetsContext.Provider value={assets}>
     <div className={embedded ? 'w-full h-full bg-black overflow-hidden' : 'min-h-screen bg-black flex items-center justify-center overflow-hidden'}>
       {liveStage}
-      <audio ref={audioRef} preload='auto'>
+      <audio
+        ref={audioRef}
+        preload='auto'
+        onPlaying={() => setPipesPlaying(true)}
+        onPause={() => setPipesPlaying(false)}
+        onEnded={() => setPipesPlaying(false)}
+      >
         <source src={assets.audio.pipes} type='audio/ogg' />
       </audio>
 

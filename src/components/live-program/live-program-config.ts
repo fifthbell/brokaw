@@ -46,6 +46,12 @@ export interface FifthBellConfig {
   marqueePixelsPerSecond: number;
   marqueeMinDurationSeconds: number;
   marqueeHeightPx: number;
+  /** An https live audio stream played under the program; empty when there is none. */
+  radioStreamUrl: string;
+  radioStreamVolume: number;
+  /** The station credited on screen; empty shows no card. */
+  radioStreamName: string;
+  radioStreamOrigin: string;
 }
 
 const DEFAULT_LANGUAGE_ROTATION: SupportedLanguage[] = ['en', 'es', 'en', 'it'];
@@ -91,7 +97,11 @@ const DEFAULT_FIFTHBELL_CONFIG: FifthBellConfig = {
   marqueeMinMedianRelevance: 0,
   marqueePixelsPerSecond: 150,
   marqueeMinDurationSeconds: 10,
-  marqueeHeightPx: 72
+  marqueeHeightPx: 72,
+  radioStreamUrl: '',
+  radioStreamVolume: 1,
+  radioStreamName: '',
+  radioStreamOrigin: ''
 };
 
 export function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
@@ -180,6 +190,17 @@ export function normalizeWorldClockCities(value: unknown): FifthBellWorldClockCi
     .filter((item): item is FifthBellWorldClockCity => item !== null);
 
   return normalized.length > 0 ? normalized : [...DEFAULT_WORLD_CLOCK_CITIES];
+}
+
+/** The URL when it is an absolute https one, else empty: the page is https and would block the rest. */
+export function normalizeStreamUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 export function normalizeCityKey(value: string): string {
@@ -295,7 +316,11 @@ export function extractConfigFromMetadata(metadataInput: Record<string, unknown>
     marqueeMinMedianRelevance: parsedMarqueeMinMedianRelevance,
     marqueePixelsPerSecond: clampNumber(marqueeProps.marqueePixelsPerSecond, DEFAULT_FIFTHBELL_CONFIG.marqueePixelsPerSecond, 10, 1000),
     marqueeMinDurationSeconds: clampNumber(marqueeProps.marqueeMinDurationSeconds, DEFAULT_FIFTHBELL_CONFIG.marqueeMinDurationSeconds, 1, 120),
-    marqueeHeightPx: clampNumber(marqueeProps.marqueeHeightPx, DEFAULT_FIFTHBELL_CONFIG.marqueeHeightPx, 72, 200)
+    marqueeHeightPx: clampNumber(marqueeProps.marqueeHeightPx, DEFAULT_FIFTHBELL_CONFIG.marqueeHeightPx, 72, 200),
+    radioStreamUrl: normalizeStreamUrl(contentProps.radioStreamUrl),
+    radioStreamVolume: clampNumber(contentProps.radioStreamVolume, DEFAULT_FIFTHBELL_CONFIG.radioStreamVolume, 0, 1),
+    radioStreamName: typeof contentProps.radioStreamName === 'string' ? contentProps.radioStreamName.trim() : DEFAULT_FIFTHBELL_CONFIG.radioStreamName,
+    radioStreamOrigin: typeof contentProps.radioStreamOrigin === 'string' ? contentProps.radioStreamOrigin.trim() : DEFAULT_FIFTHBELL_CONFIG.radioStreamOrigin
   };
 }
 
