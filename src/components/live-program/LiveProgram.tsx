@@ -854,8 +854,8 @@ export default function LiveProgram({ programId = 'fifthbell', embedded = false,
         <div className='absolute top-16 right-24 z-50 flex items-start gap-6'>
           {config.showWorldClocks && (
             <div className='flex items-start pt-1.5'>
+              {/* No currentTime: the clock ticks by itself. callsignTime only moves while the callsign shows. */}
               <WorldClocks
-                currentTime={callsignTime}
                 language={currentLanguage}
                 cities={config.worldClockCities}
                 rotateIntervalMs={config.worldClockRotateIntervalMs}
