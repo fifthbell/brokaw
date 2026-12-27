@@ -3,6 +3,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { expect, waitFor, within } from 'storybook/test';
 import LiveProgram from '../../src/components/live-program/LiveProgram';
+import { RadioStream } from '../../src/components/live-program/components/RadioStream';
 import type { ProgramState } from '../../src/components/live-program/program-contract';
 
 const PROGRAM = 'audio-acceptance';
@@ -760,5 +761,31 @@ export const ProgramReloadClearsTheCachesFirst: Story = {
       if (descriptor) Object.defineProperty(window, 'caches', descriptor);
       else delete (window as { caches?: unknown }).caches;
     }
+  },
+};
+
+export const RadioStreamCredit: Story = {
+  parameters: { docs: { description: { story: 'The radio stream layer with a local audio fixture. The credit appears once the stream really plays and goes when it is released.' } } },
+  render: () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<button type="button">Enable browser audio fixture</button><div style="position:relative;height:200px;background:#222"></div>';
+    fixture.root = createRoot(container.querySelector('div')!);
+    container.querySelector('button')!.addEventListener('click', () =>
+      fixture.root!.render(<RadioStream url={fixture.urls[0]} gain={0.5} name='Radio fixture' origin='Nowhere' language='en' showCard cardBottomPx={18} />));
+    return container;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole('button', { name: 'Enable browser audio fixture' });
+    if (import.meta.env.MODE === 'test') {
+      const { userEvent: browserInput } = await import('vitest/browser');
+      await browserInput.click(button);
+    } else {
+      await new Promise<void>((resolve) => button.addEventListener('click', () => resolve(), { once: true }));
+    }
+    await canvas.findByText('Radio fixture', undefined, { timeout: 5000 });
+    const audio = canvasElement.querySelector<HTMLAudioElement>('[data-layer="radio-stream"]')!;
+    await expect(audio.volume).toBeCloseTo(0.5);
+    await expect(audio.currentTime).toBeGreaterThan(0);
   },
 };

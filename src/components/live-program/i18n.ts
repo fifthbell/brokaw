@@ -114,6 +114,11 @@ const translations: Translations = {
     es: 'Hace {count} días',
     it: '{count} giorni fa'
   },
+  'radio.live': {
+    en: 'Live audio',
+    es: 'Audio en vivo',
+    it: 'Audio dal vivo'
+  },
   'markets.header': {
     en: 'MARKETS',
     es: 'MERCADOS',

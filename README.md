@@ -124,6 +124,14 @@ On its own page the renderer draws the layers the scene on air names: the Fifth 
 
 Alcantara registers the versioned public URL of `live-program-manifest.json`, resolves the relative `entrypoint`, and uses the declared `capabilities` to expose only applicable controls. The `control.signals` allowlist is the complete set of SSE signal types this renderer accepts; adding renderer behavior requires updating that contract in the same release.
 
+A scene with the program content can carry a live radio stream under it. Set these beside the other content settings in the scene metadata (`fifthbell` or `fifthbell-content`):
+
+- `radioStreamUrl`: an absolute https address of a live audio stream; empty (the default) or anything else is off
+- `radioStreamVolume`: 0 to 1, default 1
+- `radioStreamName` and `radioStreamOrigin`: the station and place on the on-screen credit; no name, no credit
+
+The level also follows the mixer's Stream channel (`streamMasterVolume`, `streamMuted`), the host's `masterGain` and fade to black, and drops to a fifth while the pipes cue sounds. Scenes that share an address keep one connection. A stream that fails, ends or stops advancing for 15 seconds is opened again after 3 to 30 seconds. The credit shows only while the stream is playing, and stays hidden during the callsign and in scenes with a chyron. The browser must allow autoplay with sound.
+
 Cronkite can configure a published bundle at runtime by defining `window.__FIFTHBELL_LIVE_PROGRAM_CONFIG__ = { programId, apiBaseUrl }` before the module script runs, or by supplying `programId` and `apiBaseUrl` query parameters. Build-time `VITE_PROGRAM_ID` (default `fifthbell`) and `VITE_API_BASE_URL` are fallbacks. The API base can be an Alcantara origin, an origin ending in `/program`, or the complete `/program/:programId` endpoint; the complete endpoint form remains compatible with existing builds.
 
 The renderer keeps its last valid state while SSE is unavailable, reconnects automatically, and fetches a fresh snapshot before consuming each new stream. Newer snapshots reconcile missed events; malformed, cross-program, incompatible-schema, stale, and out-of-order updates are ignored with a diagnostic console warning.
