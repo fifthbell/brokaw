@@ -80,6 +80,17 @@ function configureCanonicalDocument(
   return html.replace(head, `${head}\n    ${injection}`);
 }
 
+const MANIFEST_KEY = "live-program-manifest.json";
+// From html/program-releases/<version>/ up to html/program.html.
+export const STABLE_ENTRYPOINT = "../../program.html";
+
+function withStableEntrypoint(body: Buffer): Buffer {
+  const manifest = JSON.parse(body.toString("utf8")) as Record<string, unknown>;
+  return Buffer.from(
+    `${JSON.stringify({ ...manifest, stableEntrypoint: STABLE_ENTRYPOINT }, null, 2)}\n`,
+  );
+}
+
 export function liveProgramReleaseFiles(
   input: FifthbellLiveProgramReleaseInput,
 ): LiveProgramFileEntry[] {
@@ -94,6 +105,12 @@ export function liveProgramReleaseFiles(
   return [
     ...bundleFiles.map((file) => ({
       ...file,
+      // The released manifest names the pointer as its stable page. Alcántara then renders the pointer, whose
+      // address is the same for every version, so a release reloads the page on air instead of restarting the
+      // renderer (two 20-second cuts on 2026-12-26). An Alcántara that does not know the member ignores it.
+      ...(file.key === MANIFEST_KEY
+        ? { body: withStableEntrypoint(file.body) }
+        : {}),
       key: `${releasePrefix}/${file.key}`,
     })),
     {

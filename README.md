@@ -94,6 +94,12 @@ A fifthbell release is done only after all of these:
    `https://cdn.fifthbell.com/html/program-releases/<version>/live-program-manifest.json`.
 5. Load `https://cdn.fifthbell.com/html/program.html`: it draws the scene on air, with no console errors.
 
+The released manifest names `html/program.html` as its `stableEntrypoint`, so Alcántara renders that page and its
+address is the same for every version. Step 4 therefore reloads the page on air and does not interrupt the
+broadcast; its dry run says so ("the broadcast is not interrupted"). If the dry run instead says the renderer
+restarts, the program is off air for about 20 seconds: that happens once, the first time a show moves from a
+release-folder address to the stable page, and whenever a rollback goes to a version before 0.1.97.
+
 A rollback ends with steps 3 to 5 for the earlier version.
 
 `liveProgramReleaseFiles({ programId, apiBaseUrl })` is the manifest-declared

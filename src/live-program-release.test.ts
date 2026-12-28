@@ -38,6 +38,31 @@ describe("live-program release renderable", () => {
     );
   });
 
+  it("names the pointer as the stable page in the released manifest only", () => {
+    const manifestOf = (files: { key: string; body: Buffer }[], key: string) =>
+      JSON.parse(files.find((file) => file.key === key)!.body.toString("utf8"));
+    const bundled = manifestOf(liveProgramPageFiles(), "live-program-manifest.json");
+    const release = liveProgramReleaseFiles({
+      programId: "fifthbell",
+      apiBaseUrl: "https://api.example.test/program/fifthbell",
+    });
+    const releaseKey = `html/program-releases/${version}/live-program-manifest.json`;
+    const released = manifestOf(release, releaseKey);
+
+    expect(bundled).not.toHaveProperty("stableEntrypoint");
+    expect(released).toEqual({ ...bundled, stableEntrypoint: "../../program.html" });
+    // The stable page is the pointer this release writes, on the same origin as the manifest.
+    expect(
+      new URL(released.stableEntrypoint, `https://cdn.example.test/${releaseKey}`).pathname,
+    ).toBe(`/${release.at(-1)?.key}`);
+    // Every other release file is the bundle's own, byte for byte.
+    for (const file of liveProgramPageFiles().filter((entry) => entry.key !== "live-program-manifest.json")) {
+      expect(
+        release.find((entry) => entry.key === `html/program-releases/${version}/${file.key}`)?.body.equals(file.body),
+      ).toBe(true);
+    }
+  });
+
   it("rejects unsafe or incomplete runtime configuration before producing files", () => {
     expect(() => liveProgramReleaseFiles(null as any)).toThrow("live-program release input must be an object");
     expect(() => liveProgramReleaseFiles([] as any)).toThrow("live-program release input must be an object");
