@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fifth Bell TV standby card: the bell mark alone, centred, in the language of the callsign slide
+     (components/live-program/components/slides/CallsignSlide.tsx): the red (#b21100) block with the white bell,
+     on a field that falls from that red to black, with the slide's soft white light top-left.
+     Copacabana and Croccante show it whenever the channel is switched on and no feed reaches them.
+     scripts/render-standby.mjs renders it twice: a still (fifthbell-tv-standby.png) and a seamless loop in which
+     the lights drift and the bell's two ring marks breathe (fifthbell-tv-standby.webm). The moving parts carry ids. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b21100" stop-opacity="0.78"/>
+      <stop offset="0.55" stop-color="#3a0600" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#000" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="red"><stop offset="0" stop-color="#d81e06" stop-opacity="0.6"/><stop offset="0.7" stop-color="#b21100" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ember"><stop offset="0" stop-color="#ff5a36" stop-opacity="0.3"/><stop offset="0.7" stop-color="#b21100" stop-opacity="0"/></radialGradient>
+    <radialGradient id="white"><stop offset="0" stop-color="#fff" stop-opacity="0.13"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75"><stop offset="0.45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.62"/></radialGradient>
+    <filter id="blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="block-shadow" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="26" stdDeviation="30" flood-color="#000" flood-opacity="0.6"/></filter>
+  </defs>
+
+  <!-- the field: black, the red falling to black, and three lights -->
+  <rect width="1920" height="1080" fill="#000"/>
+  <rect width="1920" height="1080" fill="url(#field)"/>
+  <g filter="url(#blur)">
+    <ellipse id="light-red" cx="420" cy="330" rx="620" ry="620" fill="url(#red)"/>
+    <ellipse id="light-ember" cx="1480" cy="860" rx="560" ry="560" fill="url(#ember)"/>
+    <ellipse id="light-white" cx="576" cy="324" rx="700" ry="700" fill="url(#white)"/>
+  </g>
+  <rect width="1920" height="1080" fill="url(#vignette)"/>
+
+  <!-- the mark: the red block (352 px) with the bell (lucide "bell-ring", 24-unit grid drawn 256 px), centred -->
+  <rect x="784" y="364" width="352" height="352" fill="#b21100" filter="url(#block-shadow)"/>
+  <g transform="translate(832 412) scale(10.6667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.268 21a2 2 0 0 0 3.464 0"/>
+    <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+    <g id="rings">
+      <path d="M22 8c0-2.3-.8-4.3-2-6"/>
+      <path d="M4 2C2.8 3.7 2 5.7 2 8"/>
+    </g>
+  </g>
+</svg>
